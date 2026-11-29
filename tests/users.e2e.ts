@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { makeFixture, signupAgency, loginAs, seedSecondAdmin, seedCrewUser, launchBrowser } from './helpers';
+import { makeFixture, signupAgency, loginAs, seedSecondAdmin, seedCrewUser, launchBrowser, memberByCodeAndUsername } from './helpers';
 
 test('admin can create, change role, reset password, deactivate and reactivate', async () => {
 	const browser = await launchBrowser();
@@ -16,10 +16,12 @@ test('admin can create, change role, reset password, deactivate and reactivate',
 	await createForm.locator('select[name="role"]').selectOption('crew');
 	await createForm.locator('button[type="submit"]').click();
 	await page.waitForLoadState('networkidle');
-	// The member row now shows both the display name (Medic) and username (medic)
+	// The member row shows display name (Medic) above the username (medic),
+	// so scope to the row's own cells (the create form's display-name field
+	// also contains "Medic" while it stays in the DOM).
 	const medicRow = page.locator('tr', { hasText: 'medic' });
 	await expect(medicRow).toBeVisible();
-	await expect(medicRow.getByText('Medic')).toBeVisible();
+	await expect(medicRow.locator('td').first().getByText('Medic', { exact: true })).toBeVisible();
 
 	// Change role to supervisor
 	await medicRow.locator('select[name="newRole"]').selectOption('supervisor');
@@ -62,6 +64,10 @@ test('a non-admin cannot open the users section', async () => {
 	await seedCrewUser(fixture, 'crew', 'Crew');
 
 	// Log in as the crew user; /users must bounce back to /home.
+	// Prove the crew seed landed first (with a clear error instead of a
+	// 90s timeout) if the bounce check can't find the crew row.
+	const crewRow = await memberByCodeAndUsername(fixture.code, 'crew');
+	if (!crewRow) throw new Error('crew seed not found in org_members — seedCrewUser failed silently');
 	const { page } = await loginAs(browser, fixture.code, 'crew', 'Smoke123!');
 	await page.waitForURL('/home');
 	await page.goto('/users');

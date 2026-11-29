@@ -154,17 +154,19 @@ export async function setMemberActive(
 		});
 	}
 
-	if (!args.active) {
-		// Ban the auth user so sign-in is refused at the auth layer too.
-		const banned = await service.auth.admin.updateUserById(args.targetUserId, {
-			ban_duration: '43349:59:59'
-		});
-		if (banned.error) return { ok: false, error: 'Deactivated, but could not ban the account.' };
-	} else {
-		const unbanned = await service.auth.admin.updateUserById(args.targetUserId, {
-			ban_duration: 'none'
-		});
-		if (unbanned.error) return { ok: false, error: 'Reactivated, but could not unban the account.' };
+	// Ban the auth user when deactivating so sign-in is refused at the auth
+	// layer too. Go duration format: ~5 years in hours.
+	const banDuration = args.active ? 'none' : '43800h';
+	const updated = await service.auth.admin.updateUserById(args.targetUserId, {
+		ban_duration: banDuration
+	});
+	if (updated.error) {
+		return {
+			ok: false,
+			error: args.active
+				? 'Reactivated, but could not unban the account.'
+				: 'Deactivated, but could not ban the account.'
+		};
 	}
 	return { ok: true };
 }

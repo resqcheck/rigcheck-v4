@@ -141,5 +141,7 @@ export async function deactivateMemberInDb(code: string, username: string) {
 		.eq('id', member.id);
 	if (error) throw new Error('could not deactivate member: ' + error.message);
 	// Also ban the auth user at the auth layer, as the app would.
-	await service.auth.admin.updateUserById(member.user_id, { ban_duration: '43349:59:59' });
+	// Go duration format: ~5 years in hours.
+	const ban = await service.auth.admin.updateUserById(member.user_id, { ban_duration: '43800h' });
+	if (ban.error) throw new Error('could not ban the auth user: ' + ban.error.message);
 }

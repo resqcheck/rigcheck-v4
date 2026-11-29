@@ -105,7 +105,7 @@ describe('setMemberActive', () => {
 		const { service, admin } = mockService();
 		vi.mocked(rpc.setOrgMemberActive).mockResolvedValue({ ok: true });
 		await setMemberActive(service, { orgId: 'org1', targetUserId: 'target', active: false, callerId: 'me' });
-		expect(admin.updateUserById).toHaveBeenCalledWith('target', { ban_duration: '43349:59:59' });
+		expect(admin.updateUserById).toHaveBeenCalledWith('target', { ban_duration: '43800h' });
 	});
 
 	it('unbans the auth user when reactivating', async () => {

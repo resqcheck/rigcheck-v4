@@ -42,6 +42,6 @@ test('a deactivated user is signed out with an error', async () => {
 	await page.fill('input[name="password"]', 'Smoke123!');
 	await page.click('button[type="submit"]');
 	// The banned user is refused at the auth layer with a deactivated message.
-	await expect(page.getByText(/deactivated|sign in/i)).toBeVisible();
+	await expect(page.getByText('This account is deactivated.')).toBeVisible();
 	await browser.close();
 });

@@ -20,12 +20,13 @@ export const actions = {
 		const service = getSupabaseService();
 		const { data, error } = await service.auth.signInWithPassword({ email, password });
 		if (error || !data.session) {
+			// Go auth returns "User is banned" when the ban flag is set.
+			const banned = /user (is )?banned/i.test(error?.message ?? '');
 			return fail(
 				400,
 				{
-					error:
-						error?.message?.includes('User Banned')
-							? 'This account is deactivated. Ask an agency admin to reactivate it.'
+					error: banned
+						? 'This account is deactivated. Ask an agency admin to reactivate it.'
 						: 'Sign in failed. Check the agency code, username and password.'
 				} as Result
 			);
