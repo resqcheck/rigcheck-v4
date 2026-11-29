@@ -1,19 +1,24 @@
-# Secrets
+node_modules
+
+# Output
+.output
+.vercel
+.netlify
+.wrangler
+.cloudflare
+/.svelte-kit
+/build
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
 .env
 .env.*
 !.env.example
+!.env.test
 
-# Dependencies and build output
-node_modules/
-.svelte-kit/
-build/
-dist/
-
-# Test output
-test-results/
-playwright-report/
-coverage/
-
-# Editor and OS
-.DS_Store
-*.log
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*

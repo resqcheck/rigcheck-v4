@@ -19,3 +19,6 @@
 - [ ] docs/decisions.md + docs/lessons.md appends, manual browser steps
 
 ## Notes
+- [x] Progress file + commit
+- [x] Scaffold SvelteKit (sv CLI, Svelte 5, TS, Tailwind v4)  // sv create . minimal ts + tailwindcss + vitest, .npmrc engine-strict
+- [x] Add dev deps: vitest (add-on), @playwright/test, @supabase/supabase-js  // chromium installed
