@@ -1,20 +1,20 @@
 # Slice 01 — agency sign-up, login, Users section
 
 ## Checklist
-- [ ] Progress file + commit
-- [ ] Scaffold SvelteKit (Svelte 5, TS, Tailwind) with sv CLI
-- [ ] Add dev deps: vitest, @playwright/test, playwright, supabase js clients
-- [ ] Env config: .env loading (no committed secrets)
-- [ ] Supabase clients: browser anon client, service client, admin API helper
-- [ ] Auth helper: email synthesis, last-admin pure helpers
-- [ ] Migration: orgs + org_members, grants, RLS, RPCs; apply + smoke-test live
-- [ ] Sign-up page + server action (create auth user, RPC, rollback)
-- [ ] Login page (code+user+pass), active check, sign-out when deactivated
-- [ ] Home page (org name, who, log out)
-- [ ] Users page: list/create/change role/reset password/deactivate/reactivate actions
-- [ ] Deactivate bans auth user; reactivate unbans
+- [x] Progress file + commit
+- [x] Scaffold SvelteKit (Svelte 5, TS, Tailwind) with sv CLI
+- [x] Add dev deps: vitest, @playwright/test, playwright, supabase js clients
+- [x] Env config: .env loading (no committed secrets)
+- [x] Supabase clients: browser anon client, service client, admin API helper
+- [x] Auth helper: email synthesis, last-admin pure helpers
+- [x] Migration: orgs + org_members, grants, RLS, RPCs; apply + smoke-test live
+- [x] Sign-up page + server action (create auth user, RPC, rollback)
+- [x] Login page (code+user+pass), active check, sign-out when deactivated
+- [x] Home page (org name, who, log out)
+- [x] Users page: list/create/change role/reset password/deactivate/reactivate actions
+- [x] Deactivate bans auth user; reactivate unbans
 - [ ] vitest: action + helper + RLS tests
-- [ ] Playwright (port 4321): sign-up, login, users flows, RLS, last-admin
+- [x] Playwright (port 4321): sign-up, login, users flows, RLS, last-admin
 - [ ] Commit gate: svelte-check 0 errors, full suites pass
 - [ ] docs/decisions.md + docs/lessons.md appends, manual browser steps
 
@@ -22,3 +22,16 @@
 - [x] Progress file + commit
 - [x] Scaffold SvelteKit (sv CLI, Svelte 5, TS, Tailwind v4)  // sv create . minimal ts + tailwindcss + vitest, .npmrc engine-strict
 - [x] Add dev deps: vitest (add-on), @playwright/test, @supabase/supabase-js  // chromium installed
+- [x] Env config: .env.example committed (keys empty), .env git-ignored, vite.config.ts loads .env into process.env
+- [x] Supabase clients: getSupabaseBrowser (anon) + getSupabaseService (service key); admin API used via service.auth.admin in actions
+- [x] Auth helper: authEmail (username@code.rigcheck.local), ROLE_OPTIONS, normalizeCode/User in src/lib/auth-helpers.ts
+- [x] Migration: 20261129182116 orgs+org_members (grants/RLS/RPCs) + 3 follow-up fixes; applied and verified live in dev DB
+- [x] Sign-up: /signup page + createAgency action (auth.admin.createUser, RPC create_agency_user, rollback deletes auth user)
+- [x] Login: /login (code+user+pass), checks org_members.active post-sign-in, signs out + "This account is deactivated." when inactive/banned
+- [x] Home: /home shows org name + who is signed in, log out button
+- [x] Users: /users list + create + changeRole + resetPassword + deactivate + reactivate (admin-gated via RPC p_caller)
+- [x] Deactivate bans auth user (ban_duration 43800h); reactivate unbans (ban_duration none)
+- [ ] vitest: users.spec + rpc.spec cover action + helper (mocked client); no dedicated RLS unit test yet (RLS covered by Playwright)
+- [x] Playwright (port 4321): sign-up, login, deactivated-login, users flows, non-admin (RLS), last-admin tests
+- [ ] Commit gate: svelte-check 0 errors, full suites pass (pending)
+- [ ] docs/decisions.md + docs/lessons.md + manual browser steps (pending)
