@@ -1,0 +1,96 @@
+# Rules for every task — rigcheck build two
+
+## Boundaries
+- ../rigcheck-v2 and ../rigcheck-v3 (build one) is read-only. Never modify it and never copy its code, schema, migrations, screens or tests.
+- Build one's docs are unreliable raw notes. Never treat a build one choice as a decision Tom made.
+- Look up actual files, config and schema before changing anything. Never guess and retry.
+
+## Decisions
+- Only decisions Tom explicitly confirmed count. Read each one back in one plain sentence and get a yes before recording it.
+- Explain any question in plain language with a concrete EMS example before asking it. Tom answers in his own words.
+- Every confirmed decision gets a dated one-line entry with its reason in docs/decisions.md, on the same branch that implements it.
+
+## Ask before
+- Any schema change (tables, columns, relationships, constraints, RLS, grants) beyond what docs/architecture.md specifies.
+- Any change to the stack (SvelteKit, Supabase, PWA, Stripe, Resend) or a new dependency.
+- Any change to scope beyond the current slice in docs/roadmap.md.
+
+## Before starting
+- Read docs/ (spec, architecture, roadmap, decisions, permissions, ux-spec) section by section; headings first, then only what the task needs.
+- One branch per slice off main, named slice-NN-short-name. Never mix slices in one branch.
+- Never push to main and never force push (no --force, no --force-with-lease). Tom merges.
+
+## Checkpointing
+- First write docs/progress/slice-NN.md as a checklist of small steps and commit it.
+- After each item: tick it, add one line of notes, commit.
+- When resuming, read only the progress file and the files for the next unticked item.
+- If the same bug survives 3 fix attempts, stop, record findings in the progress file, commit, and end with a summary.
+
+## Context hygiene
+- Never dump full logs, test output or large files. Use tail -50, grep and sed -n with narrow ranges.
+- Run single failing tests while debugging, not the whole suite.
+- Edit one file per editor call.
+
+## Secrets
+- Read SUPABASE_DB_URL and all keys from .env. Never print them, log them or commit them.
+- Never run seeds or ad-hoc SQL against production.
+
+## Multi-tenancy
+- Every tenant table carries org_id and membership-based RLS policies from the migration that creates it.
+- Tenancy is enforced in the database, never only in UI code.
+
+## Database
+- Every new table revokes INSERT/UPDATE/DELETE from anon and authenticated at the GRANT level in the migration that creates it; writes go through RPCs.
+- Functions that must persist rows return a status object instead of raising.
+- Parameters with defaults go last; SET uses unqualified columns.
+- Changing a function's signature or return type: DROP FUNCTION, then CREATE.
+- Drop policies with: drop policy if exists name on table (no FOR clause).
+- No nested aggregates in plpgsql; aggregate per group in a CTE first.
+- jsonb_agg over a LEFT JOIN always uses FILTER (WHERE x.id IS NOT NULL).
+- Name every constraint descriptively (e.g. stock_movements_delivery_needs_po) and list every CHECK and UNIQUE constraint in docs/architecture.md.
+- Views use security_invoker and inherit table RLS. Permission gates live on the underlying tables; docs/architecture.md records which permission gates which table.
+- State-machine triggers: write the legal transition list and every UPDATE that moves that state in the same migration, and test a transition from every state.
+- Scheduled jobs ship the wrapper function, its grant and an unschedule-if-exists helper in one migration. After applying, verify with select jobname, schedule, command from cron.job.
+- Before writing create extension or grant to a role, check pg_available_extensions and pg_roles on the host.
+- Serialize trees and templates by content (name + category), never by row ids.
+- Supabase upserts always pass an explicit onConflict.
+
+## Permissions
+- Check docs/permissions.md before adding a key; it may already exist.
+- A new key goes into docs/permissions.md, the database check constraint and the catalog the test fixtures read, in the same branch.
+
+## Inventory
+- Every quantity change is a row in stock_movements. Never UPDATE or DELETE a movement; corrections are new rows.
+- On-hand balances are written only by the RPC that records the movement, in the same transaction.
+- Days until expiry is never stored; it is computed at read time in one view that every screen uses.
+
+## Migrations
+- Apply with: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f <file>. No custom SQL splitters.
+- Filename: date +%Y%m%d%H%M%S (real current time), always after the newest file in supabase/migrations/.
+- Apply and verify every migration against the dev DB before committing it. If it fails, fix and re-apply; only the live-validated version is committed.
+- Verify functions AND RLS policies as the app role: SET LOCAL ROLE authenticated plus set_config('request.jwt.claim.sub', <user_id>, true), using real auth users. Superuser psql hides the real access boundary.
+- Smoke-test each new SECURITY DEFINER function in the same step that creates it; plpgsql resolves queries only at first run.
+- Never edit an applied or committed migration; every change is a new file.
+
+## Testing
+- Every feature gets vitest unit tests and Playwright e2e tests, including RLS and permission cases.
+- One shared test-org fixture per run, or serialized beforeAll; parallel signups race on auth.
+- Every test is self-contained: it creates its own data (unique per test where unique constraints apply) and never relies on another test's leftovers.
+- Assertions on org-wide operations (sweeps, scans) in a shared test org use >= 1, not = 1.
+- Admin grants in fixtures come from the permission catalog, never a hand-kept list.
+- Fixture members get a real role, so tests can tell revoked from never granted.
+- RLS denial is silent: assert 0 rows matched and data unchanged, not that an error was raised.
+- Seed ledger-backed rows with the service-role client, writing the row and its stock_movements entry together.
+- Fixtures satisfy every precondition of the path under test. Error-path tests must reach the branch they test; confirm the failure came from the expected reason.
+- Unit tests mock #lib/db/supabase; keep pure helpers (CSV formatting etc.) free of the client.
+- Wait for async permission checks before asserting buttons in e2e tests.
+- Playwright runs on its own port, never 5173.
+
+## Commit gate
+- rm -rf .svelte-kit && npx svelte-kit sync && npx svelte-check must report 0 errors.
+- Full vitest and Playwright suites must pass before a slice is finished, not just the new specs.
+
+## Finishing a slice
+- The slice must work end to end. Give Tom manual test steps for the browser and stop for his check.
+- Append to docs/lessons.md: what went wrong or took longest, the root cause, and what to do differently from the start.
+- Append to docs/decisions.md and docs/lessons.md in small appends of at most 8 lines, one shell heredoc each, no backticks.
