@@ -37,10 +37,10 @@ exchange). No check builder, no purchase orders, nothing from later steps.
 
 ## Checklist
 - [ ] Progress file + commit
-- [ ] Migration 1: locations.sealable + locations.needs_restock columns,
+- [x] Migration 1: locations.sealable + locations.needs_restock columns,
       location_seals table + RLS + grants, location_moves table + RLS +
       grants, seal_status view; apply with ON_ERROR_STOP
-- [ ] Migration 1 continued: seal_location, break_seal, set_sealable
+- [x] Migration 1 continued: seal_location, break_seal, set_sealable
       RPCs; apply + live smoke test as app role (SET ROLE authenticated +
       jwt claim)
 - [ ] Migration 2: set_location_parent logs location_moves for sealable
@@ -61,3 +61,7 @@ exchange). No check builder, no purchase orders, nothing from later steps.
 
 ## Notes
 - Branch: slice-05-containers-seals off main (after slices 01-04 merged).
+- 2026-11-30: Migration 1 applied + smoke-tested. View status is
+  derived from latest event per location; the case-when in the view
+  uses `le.event_id is not null` guard on the outer case branch so a
+  broken location does not fall through to "sealed".
