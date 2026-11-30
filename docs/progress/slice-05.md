@@ -43,9 +43,9 @@ exchange). No check builder, no purchase orders, nothing from later steps.
 - [x] Migration 1 continued: seal_location, break_seal, set_sealable
       RPCs; apply + live smoke test as app role (SET ROLE authenticated +
       jwt claim)
-- [ ] Migration 2: set_location_parent logs location_moves for sealable
+- [x] Migration 2: set_location_parent logs location_moves for sealable
       containers; apply + smoke test
-- [ ] Migration 3: clone_location copies the sealable flag (never seal
+- [x] Migration 3: clone_location copies the sealable flag (never seal
       numbers, never needs_restock); apply + verify copy has no seal rows
 - [ ] rpc.ts: seal wrappers + rpc.spec.ts tests
 - [ ] actions/seals.ts wrappers with error labels (+ spec test)
