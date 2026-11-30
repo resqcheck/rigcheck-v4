@@ -16,7 +16,7 @@ slot_allowed_items table with item_id FKs into items; delete_item is
 guarded while placeholders or slots reference the item.
 
 ## Checklist
-- [ ] Progress file + commit
+- [x] Progress file + commit
 - [ ] Migration 1: location_placeholders + location_slots + slot_allowed_items
       tables, grants, RLS (member read / admin write), admin-gated RPCs
       (add_placeholder, delete_placeholder, add_slot, update_slot,
