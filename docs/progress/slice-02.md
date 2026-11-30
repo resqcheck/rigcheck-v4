@@ -40,11 +40,13 @@ No items, stock, seals, checks, clone or unit/shift labels in this slice.
 Add the missing piece of spec step 2: clone a location's layout. One admin-gated
 RPC copies a subtree (names, types, nesting, sort order) under a new parent.
 - [ ] Progress file update + commit
-- [ ] Migration: unique (org_id, parent_id, name) constraint + clone_location
-      RPC (recursive subtree copy, status object, duplicate-name refusal);
-      apply with ON_ERROR_STOP
-- [ ] Live smoke test as app role (SET ROLE authenticated + jwt claim):
-      clone ok + duplicate-name refusal; clean up test rows
+- [x] Migration: clone_location RPC (level-by-level subtree copy, status
+      object, duplicate-name refusal at root and per level); apply with
+      ON_ERROR_STOP (20261130142421; duplicate names stay RPC-checked, no
+      new table constraint — a CHECK cannot reference the table itself)
+- [x] Live smoke test as app role (SET ROLE authenticated + jwt claim):
+      clone ok (count 3) + duplicate-name refusal + cross-org + crew
+      refusal; test rows cleaned
 - [ ] rpc.ts: cloneLocation wrapper + rpc.spec.ts test
 - [ ] actions/locations.ts: cloneLocation + error label; + action test
 - [ ] /locations page: Clone form in admin Edit section
