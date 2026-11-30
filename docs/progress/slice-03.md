@@ -43,7 +43,7 @@ repository ends at 20.
 - [x] Nav: /items and /inventory links in header
 - [x] Fix state_referenced_locally in +layout.svelte, account, home,
       users, locations, login pages (use $derived)
-- [ ] Playwright e2e: items CRUD, stock add/move/remove, inventory page
+- [x] Playwright e2e: items CRUD, stock add/move/remove, inventory page
       filters + colors, movement history; epi routine test
 - [ ] Commit gate: svelte-check 0 errors + 0 state_referenced_locally
       warnings, full vitest + Playwright suites
@@ -65,3 +65,4 @@ repository ends at 20.
 - 2026-11-30: migrations 20261130181037_items.sql and 20261130181329_stock.sql applied with ON_ERROR_STOP; items/stock RLS verified as app role; all six RPCs smoke-tested (ok paths, every refusal, cross-org, non-admin).
 - 2026-11-30: rpc.ts item + stock wrappers (addItem, updateItem, deleteItem, addStock, moveStock, removeStock) with RpcResult item_id/stock_id/movement_id fields; actions/items.ts + actions/stock.ts with plain-language error labels; vitest specs for both pass.
 - 2026-11-30: /items + /inventory pages, movement history route, nav links; state_referenced_locally warnings fixed with derived.
+- 2026-11-30: Playwright e2e tests for items CRUD, stock add/move/remove, inventory filters + colors, movement history, epi routine (tests/items-stock.e2e.ts).
