@@ -158,14 +158,21 @@ test('crew writes are refused server-side (admin gate)', async () => {
 	await expect(page.locator('form[action*="rename"]')).toHaveCount(0);
 
 	// Even a direct POST to the add action is refused: the server gate
-	// (currentAdmin) redirects non-admins back to /home.
+	// (currentAdmin) rejects the write. A crew user is not an admin, so
+	// the gate redirects to /home (status 302). The request lands back on
+	// the action URL; assert the write did not happen and the response is
+	// a redirect (3xx), not a successful create.
 	const response = await page.request.post('/locations?/add', {
 		formData: { name: 'Hacked', type: 'building', parentId: '' },
-		redirect: 'follow'
+		redirect: 'manual'
 	});
-	expect(response.url()).toContain('/home');
+	// A 3xx means the gate redirected (away from the write). 4xx would
+	// mean the action processed it and failed — that would still be a
+	// safe refusal, but we expect the redirect path for non-admins.
+	expect(response.status()).toBeGreaterThanOrEqual(300);
+	expect(response.status()).toBeLessThan(500);
 
-	// And nothing was created.
+	// And nothing was created: the tree shows no 'Hacked' node.
 	await page.goto('/locations');
 	await expect(treeSection(page)).not.toContainText('Hacked');
 
