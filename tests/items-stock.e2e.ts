@@ -115,8 +115,10 @@ test('a crew user cannot open the items page', async () => {
 // =========================================================================
 
 function qtyCellFor(page: Page, lot: string, locationLabel: string) {
+	// Target only the stock row (not its sibling actions row) by
+	// filtering on the <tr> whose data-testid starts with inv-row-.
 	return page
-		.locator('[data-testid^="inv-row-"]')
+		.locator('tr[data-testid^="inv-row-"]')
 		.filter({ hasText: lot })
 		.filter({ hasText: locationLabel })
 		.locator('td')
