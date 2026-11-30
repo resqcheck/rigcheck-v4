@@ -362,5 +362,71 @@ describe('rpc', () => {
 			expect.objectContaining({ p_org: 'o', p_slot: 'sl1', p_caller: 'admin' })
 		);
 	});
+
+	it('calls seal_location with the right params', async () => {
+		const c = makeClient([{ ok: true, seal_event_id: 'se1' }]);
+		const res = await rpc.sealLocation(c as never, {
+			orgId: 'o',
+			locationId: 'loc1',
+			sealNumber: '5789',
+			callerId: 'admin'
+		});
+		expect(res.ok).toBe(true);
+		expect(res.seal_event_id).toBe('se1');
+		expect(c.rpc).toHaveBeenCalledWith(
+			'seal_location',
+			expect.objectContaining({ p_org: 'o', p_location: 'loc1', p_seal_number: '5789', p_caller: 'admin' })
+		);
+	});
+
+	it('maps seal_location not_sealable refusal', async () => {
+		const c = makeClient([{ ok: false, error: 'not_sealable' }]);
+		const res = await rpc.sealLocation(c as never, {
+			orgId: 'o',
+			locationId: 'loc1',
+			sealNumber: '5789',
+			callerId: 'admin'
+		});
+		expect((res as { error: string }).error).toBe('not_sealable');
+	});
+
+	it('calls break_seal with the right params', async () => {
+		const c = makeClient([{ ok: true, seal_event_id: 'se2' }]);
+		await rpc.breakSeal(c as never, {
+			orgId: 'o',
+			locationId: 'loc1',
+			reason: 'opened on a call',
+			callerId: 'admin'
+		});
+		expect(c.rpc).toHaveBeenCalledWith(
+			'break_seal',
+			expect.objectContaining({ p_org: 'o', p_location: 'loc1', p_reason: 'opened on a call', p_caller: 'admin' })
+		);
+	});
+
+	it('maps break_seal no_current_seal refusal', async () => {
+		const c = makeClient([{ ok: false, error: 'no_current_seal' }]);
+		const res = await rpc.breakSeal(c as never, {
+			orgId: 'o',
+			locationId: 'loc1',
+			reason: 'reason',
+			callerId: 'admin'
+		});
+		expect((res as { error: string }).error).toBe('no_current_seal');
+	});
+
+	it('calls set_sealable with the right params', async () => {
+		const c = makeClient([{ ok: true }]);
+		await rpc.setSealable(c as never, {
+			orgId: 'o',
+			locationId: 'loc1',
+			sealable: true,
+			callerId: 'admin'
+		});
+		expect(c.rpc).toHaveBeenCalledWith(
+			'set_sealable',
+			expect.objectContaining({ p_org: 'o', p_location: 'loc1', p_sealable: true, p_caller: 'admin' })
+		);
+	});
 });
 

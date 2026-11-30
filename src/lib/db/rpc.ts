@@ -8,6 +8,8 @@ export type RpcResult = Result & {
 	item_id?: string;
 	stock_id?: string;
 	movement_id?: string;
+	seal_event_id?: string;
+	count?: number;
 };
 
 type R = { data: unknown; error: { message?: string } | null };
@@ -33,6 +35,8 @@ function extract(result: R): RpcResult {
 				item_id?: string;
 				stock_id?: string;
 				movement_id?: string;
+				seal_event_id?: string;
+				count?: number;
 			}
 		| null;
 	if (!single) return { ok: false, error: 'no_result' };
@@ -44,7 +48,9 @@ function extract(result: R): RpcResult {
 			location_id: single.location_id,
 			item_id: single.item_id,
 			stock_id: single.stock_id,
-			movement_id: single.movement_id
+			movement_id: single.movement_id,
+			seal_event_id: single.seal_event_id,
+			count: single.count
 		};
 	}
 	return { ok: false, error: single.error ?? 'unknown' };
@@ -128,8 +134,9 @@ export const rpc = {
 	// ============================================================
 	// Clone a location's layout: copies the whole subtree rooted at
 	// locationId into a new root named newName under newParentId
-	// (null = top level). Names, types, nesting and sort order are
-	// kept; duplicate sibling names are refused.
+	// (null = top level). Names, types, nesting, sort order and the
+	// sealable flag are kept; duplicate sibling names are refused.
+	// Seal numbers are never copied.
 	async cloneLocation(
 		client: SupabaseClient,
 		args: {
@@ -151,14 +158,22 @@ export const rpc = {
 	},
 	async addLocation(
 		client: SupabaseClient,
-		args: { orgId: string; name: string; type: string; parentId: string | null; callerId: string }
+		args: {
+			orgId: string;
+			name: string;
+			type: string;
+			parentId: string | null;
+			callerId: string;
+			sealable?: boolean;
+		}
 	): Promise<RpcResult> {
 		const res = await client.rpc('add_location', {
 			p_org: args.orgId,
 			p_name: args.name,
 			p_type: args.type,
 			p_parent: args.parentId,
-			p_caller: args.callerId
+			p_caller: args.callerId,
+			p_sealable: args.sealable ?? false
 		});
 		return extract(res as unknown as R);
 	},
@@ -174,15 +189,25 @@ export const rpc = {
 		});
 		return extract(res as unknown as R);
 	},
+	// set_location_parent: re-parents a location. When the moved
+	// location is sealable, one location_moves row is written in the
+	// same transaction. p_reason defaults to 'moved container'.
 	async setLocationParent(
 		client: SupabaseClient,
-		args: { orgId: string; locationId: string; newParentId: string | null; callerId: string }
+		args: {
+			orgId: string;
+			locationId: string;
+			newParentId: string | null;
+			callerId: string;
+			reason?: string;
+		}
 	): Promise<RpcResult> {
 		const res = await client.rpc('set_location_parent', {
 			p_org: args.orgId,
 			p_location: args.locationId,
 			p_new_parent: args.newParentId,
-			p_caller: args.callerId
+			p_caller: args.callerId,
+			p_reason: args.reason ?? null
 		});
 		return extract(res as unknown as R);
 	},
@@ -359,6 +384,47 @@ export const rpc = {
 		const res = await client.rpc('delete_slot', {
 			p_org: args.orgId,
 			p_slot: args.slotId,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	// ============================================================
+	// Seal RPCs (slice 05). All admin-gated: the app calls them
+	// with the service-role client and passes p_caller = the acting
+	// admin's user id.
+	// ============================================================
+	async sealLocation(
+		client: SupabaseClient,
+		args: { orgId: string; locationId: string; sealNumber: string; callerId: string }
+	): Promise<RpcResult> {
+		const res = await client.rpc('seal_location', {
+			p_org: args.orgId,
+			p_location: args.locationId,
+			p_seal_number: args.sealNumber,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	async breakSeal(
+		client: SupabaseClient,
+		args: { orgId: string; locationId: string; reason: string; callerId: string }
+	): Promise<RpcResult> {
+		const res = await client.rpc('break_seal', {
+			p_org: args.orgId,
+			p_location: args.locationId,
+			p_reason: args.reason,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	async setSealable(
+		client: SupabaseClient,
+		args: { orgId: string; locationId: string; sealable: boolean; callerId: string }
+	): Promise<RpcResult> {
+		const res = await client.rpc('set_sealable', {
+			p_org: args.orgId,
+			p_location: args.locationId,
+			p_sealable: args.sealable,
 			p_caller: args.callerId
 		});
 		return extract(res as unknown as R);

@@ -18,6 +18,7 @@ export async function addLocation(
 		type: string;
 		parentId: string | null;
 		callerId: string;
+		sealable?: boolean;
 	}
 ): Promise<LocationActionResult> {
 	if (!args.name.trim()) return { ok: false, error: 'Name is required.' };
@@ -29,7 +30,8 @@ export async function addLocation(
 		name: args.name.trim(),
 		type: args.type,
 		parentId: args.parentId,
-		callerId: args.callerId
+		callerId: args.callerId,
+		sealable: args.sealable ?? false
 	});
 	return mapLocationResult(result);
 }
@@ -50,13 +52,20 @@ export async function renameLocation(
 
 export async function setLocationParent(
 	service: SupabaseClient,
-	args: { orgId: string; locationId: string; newParentId: string | null; callerId: string }
+	args: {
+		orgId: string;
+		locationId: string;
+		newParentId: string | null;
+		callerId: string;
+		reason?: string;
+	}
 ): Promise<LocationActionResult> {
 	const result = await rpc.setLocationParent(service, {
 		orgId: args.orgId,
 		locationId: args.locationId,
 		newParentId: args.newParentId,
-		callerId: args.callerId
+		callerId: args.callerId,
+		reason: args.reason
 	});
 	return mapLocationResult(result);
 }

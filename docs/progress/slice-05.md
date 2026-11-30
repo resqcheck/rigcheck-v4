@@ -36,7 +36,7 @@ exchange). No check builder, no purchase orders, nothing from later steps.
   slice 01-04 pattern (DML revoked from anon/authenticated/service_role).
 
 ## Checklist
-- [ ] Progress file + commit
+- [x] Progress file + commit
 - [x] Migration 1: locations.sealable + locations.needs_restock columns,
       location_seals table + RLS + grants, location_moves table + RLS +
       grants, seal_status view; apply with ON_ERROR_STOP
@@ -47,13 +47,13 @@ exchange). No check builder, no purchase orders, nothing from later steps.
       containers; apply + smoke test
 - [x] Migration 3: clone_location copies the sealable flag (never seal
       numbers, never needs_restock); apply + verify copy has no seal rows
-- [ ] rpc.ts: seal wrappers + rpc.spec.ts tests
-- [ ] actions/seals.ts wrappers with error labels (+ spec test)
-- [ ] /locations: sealable flag on add form, seal/break forms + current
+- [x] rpc.ts: seal wrappers + rpc.spec.ts tests
+- [x] actions/seals.ts wrappers with error labels (+ spec test)
+- [x] /locations: sealable flag on add form, seal/break forms + current
       seal status + history per location card (admin)
-- [ ] /inventory: seal status + history for the filtered location (read
+- [x] /inventory: seal status + history for the filtered location (read
       for all members, admin forms only)
-- [ ] Playwright e2e tests: seal/break/reseal lifecycle, container move
+- [x] Playwright e2e tests: seal/break/reseal lifecycle, container move
       log row, clone copies flag not seals, RLS/permission cases
 - [ ] Commit gate: svelte-check 0 errors, full vitest + Playwright suites
 - [ ] docs/decisions.md + docs/lessons.md appends; manual browser steps;
