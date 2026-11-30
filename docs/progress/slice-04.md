@@ -25,8 +25,8 @@ guarded while placeholders or slots reference the item.
       slot_in_use), rewrite clone_location to copy placeholders + slots
       (+ allowed items, current_item cleared); apply with ON_ERROR_STOP
 - [x] Live smoke test as app role (SET ROLE authenticated + jwt claim): RLS read ok; every RPC ok path + every refusal; clone copy verified (1 ph, 2 slots, 3 allowed items)
-- [ ] rpc.ts: placeholder + slot wrappers + rpc.spec.ts tests
-- [ ] actions/placeholders.ts wrappers with error labels (+ spec test)
+- [x] rpc.ts: placeholder + slot wrappers + rpc.spec.ts tests
+- [x] actions/placeholders.ts wrappers with error labels (+ spec test)
 - [ ] /inventory: placeholders + slots sections per location ("expected"
       labels), admin forms (add placeholder, add slot with multi-select
       allowed items, set/clear current item, deletes); $derived only
