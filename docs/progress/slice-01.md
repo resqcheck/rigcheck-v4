@@ -18,6 +18,17 @@
 - [x] Commit gate: svelte-check 0 errors, full suites pass
 - [x] docs/decisions.md + docs/lessons.md appends, manual browser steps
 
+## Move self password change to /account (requested 2026-11-30)
+- [ ] Progress file + commit
+- [ ] New /account route: load like /home + changePassword action moved from home
+- [ ] /account page: name/username + always-visible change-password form
+- [ ] Header: "My account" link for every signed-in user
+- [ ] Home: remove password link/form/action entirely
+- [ ] Users: own row "Change my password" as plain link to /account; drop changeOwn action + inline form
+- [ ] passwords.e2e.ts: self-change on /account, own-row link check, /home has no password fields; spec then full suite
+- [ ] commit gate: svelte-check, vitest, playwright full
+- [ ] commit + manual browser steps
+
 ## Fixes (password handling, requested 2026-11-30)
 - [ ] users page: "Reset password" disabled on own row + server refuses target = caller
 - [ ] /home: "Change my password" form (current/new/confirm, server-verifies current, stays signed in)
