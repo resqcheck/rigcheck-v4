@@ -1,0 +1,147 @@
+import { fail, redirect } from '@sveltejs/kit';
+import { userClientFromToken } from '#lib/cookie';
+import { getSupabaseService, type OrgMember, type Org } from '#lib/db/supabase';
+import { addStock, moveStock, removeStock, STOCK_REMOVE_REASONS } from '#lib/actions/stock';
+import { buildLocationTree, type LocationRow } from '#lib/locations';
+
+type Flash = { kind: 'ok' | 'error'; message: string };
+
+// One inventory row: a stock row joined to its item and the full
+// location path, with days-until-expiration computed at read time
+// by the view (never stored).
+export interface InventoryRow {
+	stock_id: string;
+	org_id: string;
+	item_id: string;
+	item_name: string;
+	category: string | null;
+	unit: string | null;
+	serialized: boolean;
+	serial_number: string | null;
+	assigned_name: string | null;
+	location_id: string;
+	location_name: string;
+	location_path: string;
+	manufacturer: string | null;
+	distributor: string | null;
+	lot: string | null;
+	expiration: string | null;
+	quantity: number;
+	days_until_expiration: number | null;
+}
+
+export interface MovementRow {
+	id: string;
+	stock_id: string | null;
+	item_id: string;
+	location_id: string;
+	type: string;
+	quantity: number;
+	reason: string | null;
+	lot: string | null;
+	expiration: string | null;
+	manufacturer: string | null;
+	created_at: string;
+	actor_id: string | null;
+}
+
+// Read gate: every active member of the org can read the
+// inventory (same as locations); the write actions below are
+// admin-gated.
+async function currentMember(ctx: { locals: { token?: string } }) {
+	const token = ctx.locals.token;
+	if (!token) redirect(302, '/login');
+	const userClient = userClientFromToken(token!);
+	const { data: meUser } = await userClient.auth.getUser();
+	const myUserId = meUser.user?.id;
+	const { data: rows } = myUserId
+		? await userClient.from('org_members').select('*').eq('user_id', myUserId)
+		: { data: undefined };
+	const me = (rows?.[0] as OrgMember | undefined) ?? null;
+	if (!me) redirect(302, '/login');
+	if (!me.active) redirect(302, '/login?deactivated=1');
+
+	const service = getSupabaseService();
+	const { data: org } = await service.from('orgs').select('*').eq('id', me.org_id).maybeSingle();
+	const locRes = await userClient.from('locations').select('*').eq('org_id', me.org_id).order('sort_order');
+	if (locRes.error) console.warn('locations read failed:', locRes.error.message);
+	const viewRes = await userClient.from('inventory_view').select('*').eq('org_id', me.org_id);
+	if (viewRes.error) console.warn('inventory read failed:', viewRes.error.message);
+	return {
+		me,
+		org: (org as Org | null),
+		locations: (locRes.data ?? []) as LocationRow[],
+		inventory: (viewRes.data ?? []) as InventoryRow[],
+		removeReasons: STOCK_REMOVE_REASONS
+	};
+}
+
+// The write actions are admin-only: non-admin members are
+// redirected to /home before any stock RPC is reached.
+async function currentAdmin(ctx: { locals: { token?: string } }) {
+	const { me } = await currentMember({ locals: ctx.locals });
+	if (me.role !== 'admin' || !me.active) redirect(302, '/home');
+	return { me };
+}
+
+export async function load({ locals }: { locals: { token?: string } }) {
+	const { me, org, locations, inventory, removeReasons } = await currentMember({ locals });
+	return { me, org, locations, inventory, isAdmin: me.role === 'admin' && me.active, removeReasons };
+}
+
+export const actions = {
+	add: async ({ request, locals }) => {
+		const { me } = await currentAdmin({ locals });
+		const form = await request.formData();
+		const service = getSupabaseService();
+		const result = await addStock(service, {
+			orgId: me.org_id,
+			itemId: String(form.get('itemId') ?? ''),
+			locationId: String(form.get('locationId') ?? ''),
+			manufacturer: String(form.get('manufacturer') ?? ''),
+			distributor: String(form.get('distributor') ?? ''),
+			lot: String(form.get('lot') ?? ''),
+			expiration: String(form.get('expiration') ?? ''),
+			quantity: Number(form.get('quantity') ?? 0),
+			callerId: me.user_id
+		});
+		if (!result.ok) return fail(400, { flash: { kind: 'error', message: result.error } } as { flash?: Flash });
+		redirect(303, '/inventory');
+	},
+
+	move: async ({ request, locals }) => {
+		const { me } = await currentAdmin({ locals });
+		const form = await request.formData();
+		const service = getSupabaseService();
+		const result = await moveStock(service, {
+			orgId: me.org_id,
+			itemId: String(form.get('itemId') ?? ''),
+			fromLocationId: String(form.get('fromLocationId') ?? ''),
+			toLocationId: String(form.get('toLocationId') ?? ''),
+			quantity: Number(form.get('quantity') ?? 0),
+			lot: String(form.get('lot') ?? ''),
+			expiration: String(form.get('expiration') ?? ''),
+			callerId: me.user_id
+		});
+		if (!result.ok) return fail(400, { flash: { kind: 'error', message: result.error } } as { flash?: Flash });
+		redirect(303, '/inventory');
+	},
+
+	remove: async ({ request, locals }) => {
+		const { me } = await currentAdmin({ locals });
+		const form = await request.formData();
+		const service = getSupabaseService();
+		const result = await removeStock(service, {
+			orgId: me.org_id,
+			itemId: String(form.get('itemId') ?? ''),
+			locationId: String(form.get('locationId') ?? ''),
+			quantity: Number(form.get('quantity') ?? 0),
+			reason: String(form.get('reason') ?? ''),
+			lot: String(form.get('lot') ?? ''),
+			expiration: String(form.get('expiration') ?? ''),
+			callerId: me.user_id
+		});
+		if (!result.ok) return fail(400, { flash: { kind: 'error', message: result.error } } as { flash?: Flash });
+		redirect(303, '/inventory');
+	}
+};

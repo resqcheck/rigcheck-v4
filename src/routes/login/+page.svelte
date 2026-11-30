@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PageProps, ActionData } from './$types';
 	let { form }: PageProps = $props();
-	const error: string | undefined = (form as ActionData | null)?.error;
+	const error = $derived(((form as ActionData | null)?.error ?? null) as string | null);
 </script>
 
 <div class="mx-auto mt-16 max-w-md">

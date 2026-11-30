@@ -32,16 +32,16 @@ repository ends at 20.
 - [x] rpc.ts: item + stock wrappers (addItem, updateItem, deleteItem,
       addStock, moveStock, removeStock) + rpc.spec.ts tests
 - [x] actions/items.ts + actions/stock.ts wrappers with error labels
-- [ ] /items page: list + add form (name, category, unit, lot/expiry/
+- [x] /items page: list + add form (name, category, unit, lot/expiry/
       serialized toggles, serial_number + assigned_name when serialized),
       gated to admins; $derived for all page data
-- [ ] /inventory page: table of all stock rows with item name, full
+- [x] /inventory page: table of all stock rows with item name, full
       location path, lot, expiration, days-until-expiration (computed),
       quantity; filter by location (includes beneath) and item; expired
       red, 30 days or less amber; $derived for all page data
-- [ ] Inventory row detail: expand/collapse movement history per stock row
-- [ ] Nav: /items and /inventory links in header
-- [ ] Fix state_referenced_locally in +layout.svelte, account, home,
+- [x] Inventory row detail: expand/collapse movement history per stock row
+- [x] Nav: /items and /inventory links in header
+- [x] Fix state_referenced_locally in +layout.svelte, account, home,
       users, locations, login pages (use $derived)
 - [ ] Playwright e2e: items CRUD, stock add/move/remove, inventory page
       filters + colors, movement history; epi routine test
@@ -64,3 +64,4 @@ repository ends at 20.
 
 - 2026-11-30: migrations 20261130181037_items.sql and 20261130181329_stock.sql applied with ON_ERROR_STOP; items/stock RLS verified as app role; all six RPCs smoke-tested (ok paths, every refusal, cross-org, non-admin).
 - 2026-11-30: rpc.ts item + stock wrappers (addItem, updateItem, deleteItem, addStock, moveStock, removeStock) with RpcResult item_id/stock_id/movement_id fields; actions/items.ts + actions/stock.ts with plain-language error labels; vitest specs for both pass.
+- 2026-11-30: /items + /inventory pages, movement history route, nav links; state_referenced_locally warnings fixed with derived.

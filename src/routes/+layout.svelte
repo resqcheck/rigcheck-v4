@@ -6,7 +6,7 @@
 
 	let { children, data }: LayoutProps = $props();
 	type M = { user_id: string; username: string; role: string; active: boolean };
-	const me = (data as LayoutServerData & { me: M | null }).me;
+	const me = $derived((data as LayoutServerData & { me: M | null }).me);
 </script>
 
 <svelte:head>
@@ -19,6 +19,8 @@
 		<nav class="flex items-center gap-4 text-zinc-600">
 			<a href="/home">Home</a>
 			<a href="/locations">Locations</a>
+			<a href="/items">Items</a>
+			<a href="/inventory">Inventory</a>
 			<a href="/account">My account</a>
 			{#if me.role === 'admin' && me.active}
 				<a href="/users">Users</a>
