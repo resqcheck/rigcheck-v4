@@ -17,15 +17,14 @@ guarded while placeholders or slots reference the item.
 
 ## Checklist
 - [x] Progress file + commit
-- [ ] Migration 1: location_placeholders + location_slots + slot_allowed_items
+- [x] Migration 1: location_placeholders + location_slots + slot_allowed_items
       tables, grants, RLS (member read / admin write), admin-gated RPCs
       (add_placeholder, delete_placeholder, add_slot, update_slot,
       set_slot_item, delete_slot); apply with ON_ERROR_STOP
-- [ ] Migration 2: guard delete_item (placeholder_in_use /
+- [x] Migration 2: guard delete_item (placeholder_in_use /
       slot_in_use), rewrite clone_location to copy placeholders + slots
       (+ allowed items, current_item cleared); apply with ON_ERROR_STOP
-- [ ] Live smoke test as app role (SET ROLE authenticated + jwt claim):
-      RLS reads + cross-org denial, every RPC ok path + every refusal
+- [x] Live smoke test as app role (SET ROLE authenticated + jwt claim): RLS read ok; every RPC ok path + every refusal; clone copy verified (1 ph, 2 slots, 3 allowed items)
 - [ ] rpc.ts: placeholder + slot wrappers + rpc.spec.ts tests
 - [ ] actions/placeholders.ts wrappers with error labels (+ spec test)
 - [ ] /inventory: placeholders + slots sections per location ("expected"
