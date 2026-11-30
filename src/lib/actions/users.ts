@@ -22,6 +22,61 @@ export function generateTemporaryPassword(): string {
 	return out;
 }
 
+export async function changeOwnPassword(
+	userClient: SupabaseClient,
+	args: {
+		currentPassword: string;
+		newPassword: string;
+		confirm: string;
+		email: string;
+	}
+): Promise<UserActionResult> {
+	if (!args.currentPassword) return { ok: false, error: 'Current password is required.' };
+	if (args.newPassword !== args.confirm) {
+		return { ok: false, error: 'New password and confirmation do not match.' };
+	}
+	if (args.newPassword.length < PASSWORD_MIN) {
+		return { ok: false, error: `Password must be at least ${PASSWORD_MIN} characters.` };
+	}
+	if (args.newPassword === args.currentPassword) {
+		return { ok: false, error: 'New password must differ from the current one.' };
+	}
+	// Verify the current password server-side by attempting a real
+	// sign-in with it. A wrong password fails here and nothing is
+	// touched. The userClient is bound to the caller's session, so a
+	// successful change keeps them signed in.
+	const { data: signIn, error: signInError } = await userClient.auth.signInWithPassword({
+		email: args.email,
+		password: args.currentPassword
+	});
+	if (signInError || !signIn.session) {
+		return { ok: false, error: 'Current password is incorrect.' };
+	}
+	// Switch to the fresh session so the new JWT is what the session
+	// continues to use after the password change.
+	await userClient.auth.setSession(signIn.session.access_token, signIn.session.refresh_token);
+	const { data, error } = await userClient.auth.updateUser({ password: args.newPassword });
+	if (error) {
+		return { ok: false, error: `Could not change password (${error.message}).` };
+	}
+	return { ok: true, message: 'Password changed.' };
+}
+
+// Short readable password: 3 lowercase words joined by dashes plus 2 digits,
+// e.g. "maple-river-stone-42".
+const WORDS = [
+	'apple', 'arrow', 'asper', 'aster', 'atlas', 'aztec', 'amber', 'andes', 'anvil', 'apex', 'arc', 'armor', 'ash', 'atom', 'aural', 'aval', 'axis', 'beach', 'beacon', 'beaker', 'beam', 'berry', 'bevel', 'blade', 'blaze', 'bloom', 'bolt', 'brave', 'breach', 'brick', 'bridle', 'brook', 'burst', 'cable', 'camel', 'canyon', 'cargo', 'cedar', 'charm', 'chime', 'cipher', 'cliff', 'cloud', 'coach', 'cobalt', 'compass', 'copper', 'crane', 'crater', 'delta', 'dome', 'drift', 'dune', 'ember', 'echo', 'elk', 'fable', 'falcon', 'fjord', 'flint', 'frost', 'galley', 'garden', 'harbor', 'harpy', 'hazel', 'helix', 'heron', 'hiker', 'hull', 'husk', 'ice', 'inlet', 'iris', 'jade', 'jazz', 'jinx', 'jot', 'kayak', 'keel', 'kestrel', 'knot', 'koran', 'lagoon', 'larch', 'laser', 'ledge', 'lotus', 'lumen', 'lunar', 'marble', 'maple', 'marlin', 'meadow', 'mercy', 'moss', 'mustang', 'nimbus', 'noble', 'nomad', 'nova', 'nurse', 'oasis', 'ocean', 'onyx', 'orbit', 'osprey', 'panda', 'pavilion', 'pearl', 'pelican', 'pewter', 'pine', 'plume', 'polar', 'prairie', 'quartz', 'quill', 'quorum', 'river', 'ridge', 'ripple', 'rock', 'rose', 'runway', 'sage', 'sailor', 'sand', 'scarlet', 'seal', 'siren', 'slate', 'spire', 'spruce', 'star', 'stone', 'storm', 'tide', 'torque', 'tower', 'trail', 'trill', 'tundra', 'veil', 'violet', 'viper', 'voyage', 'wagon', 'walrus', 'water', 'whale', 'willow', 'zephyr', 'zinc'];
+
+export function generateShortReadablePassword(): string {
+	const words: string[] = [];
+	for (let i = 0; i < 3; i++) {
+		words.push(WORDS[globalThis.crypto.getRandomValues(new Uint32Array(1))[0] % WORDS.length]);
+	}
+	const digits = globalThis.crypto.getRandomValues(new Uint32Array(2));
+	const twoDigits = String(digits[0] % 10) + String(digits[1] % 10);
+	return `${words.join('-')}-${twoDigits}`;
+}
+
 export async function createUser(
 	service: SupabaseClient,
 	args: {
@@ -109,9 +164,14 @@ export async function changeRole(
 
 export async function resetPassword(
 	service: SupabaseClient,
-	args: { orgId: string; targetUserId: string; callerId: string }
+	args: { orgId: string; targetUserId: string; callerId: string; newPassword?: string }
 ): Promise<UserActionResult> {
-	const temporaryPassword = generateTemporaryPassword();
+	// Admins reset other users' passwords, never their own — self-resets go
+	// through the "Change my password" form on /home instead.
+	if (args.targetUserId === args.callerId) {
+		return { ok: false, error: 'You cannot reset your own password. Use "Change my password" on the home page instead.' };
+	}
+	const temporaryPassword = args.newPassword && args.newPassword.length > 0 ? args.newPassword : generateShortReadablePassword();
 	const gate = await rpc.setOrgMemberPassword(service, {
 		orgId: args.orgId,
 		targetUserId: args.targetUserId,

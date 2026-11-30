@@ -3,7 +3,11 @@
 	import { ROLE_OPTIONS, type Role } from '#lib/auth-helpers';
 	import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY } from '$app/env/public';
 
-	let { form, data }: PageProps = $props();
+	let { form, data, last }: PageProps = $props();
+	type Last = { reset?: { targetUsername: string; temporaryPassword: string; dismissed?: boolean } };
+	const lastReset = (last as Last | null)?.reset ?? null;
+	// The box stays on screen until the admin dismisses it (or navigates).
+	const dismissed = $state(false);
 
 	type M = { org_id: string; user_id: string; username: string; display_name: string; role: Role; active: boolean };
 	type O = { id: string; name: string; code: string };
