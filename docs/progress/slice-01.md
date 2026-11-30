@@ -32,6 +32,6 @@
 - [x] Users: /users list + create + changeRole + resetPassword + deactivate + reactivate (admin-gated via RPC p_caller)
 - [x] Deactivate bans auth user (ban_duration 43800h); reactivate unbans (ban_duration none)
 - [x] vitest: users.spec + rpc.spec cover createUser/changeRole/resetPassword/setMemberActive + auth helpers (mocked client, no RLS unit test — RLS covered by Playwright)
-- [x] Playwright (port 4321): sign-up, login, deactivated-login, users flows, non-admin (RLS), last-admin tests — known failing: "admin can create, change role, reset password, deactivate and reactivate" (page.reload net::ERR_ABORTED after role change)
+- [x] Playwright (port 4321): sign-up, login, deactivated-login, users flows, non-admin (RLS), last-admin tests — "admin can create..." fixed (waitForURL+reload raced the ?/changeRole 303 MPA navigation; now waits for the row's select to show the new role), all 3 users tests pass
 - [ ] Commit gate: svelte-check 0 errors, full suites pass (pending)
 - [ ] docs/decisions.md + docs/lessons.md + manual browser steps (pending)

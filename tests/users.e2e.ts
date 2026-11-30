@@ -23,10 +23,11 @@ test('admin can create, change role, reset password, deactivate and reactivate',
 	await expect(medicRow).toBeVisible();
 	await expect(medicRow.locator('td').first().getByText('Medic', { exact: true })).toBeVisible();
 
-	// Change role to supervisor
+	// Change role to supervisor. The select submits the ?/changeRole form
+	// on change (MPA navigation), so wait for the re-rendered row to show
+	// the new role instead of a waitForURL/reload that can race the
+	// in-flight 303 redirect.
 	await medicRow.locator('select[name="newRole"]').selectOption('supervisor');
-	await page.waitForURL('/users');
-	await page.reload();
 	await expect(medicRow.locator('select[name="newRole"]')).toHaveValue('supervisor');
 
 	// Deactivate and reactivate
