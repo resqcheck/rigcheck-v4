@@ -16,18 +16,18 @@ Main repository, remove 2 expired from Ambulance 1A, move 2 to Ambulance 1A;
 repository ends at 20.
 
 ## Checklist
-- [ ] Progress file + commit
-- [ ] Migration: items table (org_id, name, category, unit, tracks_lot,
+- [x] Progress file + commit
+- [x] Migration: items table (org_id, name, category, unit, tracks_lot,
       tracks_expiration, serialized, serial_number, assigned_name) + grants
       + RLS read + admin-gated write RPCs (add_item, update_item_settings,
       delete_item) + grants/revokes on RPCs; apply with ON_ERROR_STOP
-- [ ] Migration: stock table (org_id, item_id, location_id, manufacturer,
+- [x] Migration: stock table (org_id, item_id, location_id, manufacturer,
       distributor, lot, expiration, quantity) + stock_movements table
       (org_id, stock_id, item_id, location_id, type, quantity, reason,
       lot, expiration, manufacturer, created_at, actor_id) + grants + RLS
       + admin-gated RPCs add_stock / move_stock / remove_stock + grants;
       apply with ON_ERROR_STOP
-- [ ] Live smoke test as app role (SET ROLE authenticated + jwt claim):
+- [x] Live smoke test as app role (SET ROLE authenticated + jwt claim):
       RLS read OK, cross-org RLS denial, each RPC ok + each refusal
 - [ ] rpc.ts: item + stock wrappers (addItem, updateItem, deleteItem,
       addStock, moveStock, removeStock) + rpc.spec.ts tests
@@ -61,3 +61,5 @@ repository ends at 20.
   more than on hand.
 - days_until_expiration = (expiration_date - today)::int, computed in
   the inventory query, never stored.
+
+- 2026-11-30: migrations 20261130181037_items.sql and 20261130181329_stock.sql applied with ON_ERROR_STOP; items/stock RLS verified as app role; all six RPCs smoke-tested (ok paths, every refusal, cross-org, non-admin).
