@@ -31,7 +31,7 @@ export async function load({ locals }: { locals: { token?: string } }) {
 }
 
 export const actions = {
-	changePassword: async ({ request, locals }): Promise<{ status: number; data?: { flash?: Flash } }> => {
+	changePassword: async ({ request, locals }) => {
 		if (!locals.token) redirect(302, '/login');
 		const userClient = userClientFromToken(locals.token!);
 		const { data: meUser } = await userClient.auth.getUser();

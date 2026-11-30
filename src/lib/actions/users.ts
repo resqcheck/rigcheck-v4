@@ -54,8 +54,11 @@ export async function changeOwnPassword(
 	}
 	// Switch to the fresh session so the new JWT is what the session
 	// continues to use after the password change.
-	await userClient.auth.setSession(signIn.session.access_token, signIn.session.refresh_token);
-	const { data, error } = await userClient.auth.updateUser({ password: args.newPassword });
+	await userClient.auth.setSession({
+		access_token: signIn.session.access_token,
+		refresh_token: signIn.session.refresh_token
+	});
+	const { error } = await userClient.auth.updateUser({ password: args.newPassword });
 	if (error) {
 		return { ok: false, error: `Could not change password (${error.message}).` };
 	}

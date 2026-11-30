@@ -5,12 +5,13 @@
 
 	let { form, data }: PageProps = $props();
 	// The reset box stays on screen until the admin dismisses it (or navigates).
-	const dismissed = $state(false);
+	let dismissed = $state(false);
 	// "Generate" fills the optional password field with a short readable
 	// value, e.g. maple-river-stone-42. Left empty = server generates one.
 	const generatePw = async () => {
 		const { generateShortReadablePassword } = await import('#lib/actions/users');
-		const el = document.querySelector<HTMLInputElement>('input[name="resetPassword"]');
+		const formEl = document.querySelector<HTMLFormElement>('form[action*="resetPassword"]:not(form[action*="rowResetPassword"])');
+		const el = formEl?.querySelector<HTMLInputElement>('input[name="newPassword"]');
 		if (el) el.value = generateShortReadablePassword();
 	};
 
@@ -55,7 +56,7 @@
 		<div class="mt-4 rounded border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">
 			<div class="flex items-center justify-between gap-2">
 				<strong>New password</strong>
-				<button type="button" class="text-xs underline" onclick={() => (dismissed = true)}>Dismiss</button>
+				<button type="button" class="text-xs underline" onclick={() => { dismissed = true; }}>Dismiss</button>
 			</div>
 			<div class="mt-2 flex items-center gap-2 rounded bg-white p-2">
 				<code class="font-mono">{tempPassword}</code>
@@ -174,7 +175,7 @@
 										type="submit"
 										disabled={m.user_id === me.user_id}
 										class={m.user_id === me.user_id ? 'text-zinc-400 cursor-not-allowed' : 'text-blue-600 hover:underline'}
-										{title=m.user_id === me.user_id ? 'Use "Change my password" on the home page instead.' : undefined}
+										title={m.user_id === me.user_id ? 'Use Change my password on the home page instead.' : undefined}
 									>
 										Reset password
 									</button>
