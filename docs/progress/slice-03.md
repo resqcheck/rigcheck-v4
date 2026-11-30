@@ -66,3 +66,4 @@ repository ends at 20.
 - 2026-11-30: rpc.ts item + stock wrappers (addItem, updateItem, deleteItem, addStock, moveStock, removeStock) with RpcResult item_id/stock_id/movement_id fields; actions/items.ts + actions/stock.ts with plain-language error labels; vitest specs for both pass.
 - 2026-11-30: /items + /inventory pages, movement history route, nav links; state_referenced_locally warnings fixed with derived.
 - 2026-11-30: Playwright e2e tests for items CRUD, stock add/move/remove, inventory filters + colors, movement history, epi routine (tests/items-stock.e2e.ts).
+- 2026-12-01: Slice 03 complete and pushed to slice-03-items-stock. All 47 vitest + 20 Playwright tests pass; svelte-check 0 errors, 0 state_referenced_locally warnings. Branch pushed, awaiting Tom's browser check and merge.
