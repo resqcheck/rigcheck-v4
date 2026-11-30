@@ -1,7 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Result } from './supabase';
 
-export type RpcResult = Result & { org_id?: string; member_id?: string; location_id?: string };
+export type RpcResult = Result & {
+	org_id?: string;
+	member_id?: string;
+	location_id?: string;
+	item_id?: string;
+	stock_id?: string;
+	movement_id?: string;
+};
 
 type R = { data: unknown; error: { message?: string } | null };
 
@@ -17,11 +24,28 @@ function extract(result: R): RpcResult {
 	// each return exactly one jsonb status row.
 	const rows = Array.isArray(result.data) ? result.data : [result.data];
 	const single = (rows[0] ?? null) as
-		| { ok: boolean; error?: string; org_id?: string; member_id?: string; location_id?: string }
+		| {
+				ok: boolean;
+				error?: string;
+				org_id?: string;
+				member_id?: string;
+				location_id?: string;
+				item_id?: string;
+				stock_id?: string;
+				movement_id?: string;
+			}
 		| null;
 	if (!single) return { ok: false, error: 'no_result' };
 	if (single.ok) {
-		return { ok: true, org_id: single.org_id, member_id: single.member_id, location_id: single.location_id };
+		return {
+			ok: true,
+			org_id: single.org_id,
+			member_id: single.member_id,
+			location_id: single.location_id,
+			item_id: single.item_id,
+			stock_id: single.stock_id,
+			movement_id: single.movement_id
+		};
 	}
 	return { ok: false, error: single.error ?? 'unknown' };
 }
@@ -169,6 +193,158 @@ export const rpc = {
 		const res = await client.rpc('delete_location', {
 			p_org: args.orgId,
 			p_location: args.locationId,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	// ============================================================
+	// Items catalog RPCs (slice 03). All admin-gated: the app calls
+	// them with the service-role client and passes p_caller = the
+	// acting admin's user id.
+	// ============================================================
+	async addItem(
+		client: SupabaseClient,
+		args: {
+			orgId: string;
+			name: string;
+			category: string | null;
+			unit: string | null;
+			tracksLot: boolean;
+			tracksExpiration: boolean;
+			serialized: boolean;
+			serialNumber: string | null;
+			assignedName: string | null;
+			callerId: string;
+		}
+	): Promise<RpcResult> {
+		const res = await client.rpc('add_item', {
+			p_org: args.orgId,
+			p_name: args.name,
+			p_category: args.category,
+			p_unit: args.unit,
+			p_tracks_lot: args.tracksLot,
+			p_tracks_expiration: args.tracksExpiration,
+			p_serialized: args.serialized,
+			p_serial_number: args.serialNumber,
+			p_assigned_name: args.assignedName,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	async updateItem(
+		client: SupabaseClient,
+		args: {
+			orgId: string;
+			itemId: string;
+			tracksLot: boolean;
+			tracksExpiration: boolean;
+			serialized: boolean;
+			serialNumber: string | null;
+			assignedName: string | null;
+			callerId: string;
+		}
+	): Promise<RpcResult> {
+		const res = await client.rpc('update_item_settings', {
+			p_org: args.orgId,
+			p_item: args.itemId,
+			p_tracks_lot: args.tracksLot,
+			p_tracks_expiration: args.tracksExpiration,
+			p_serialized: args.serialized,
+			p_serial_number: args.serialNumber,
+			p_assigned_name: args.assignedName,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	async deleteItem(
+		client: SupabaseClient,
+		args: { orgId: string; itemId: string; callerId: string }
+	): Promise<RpcResult> {
+		const res = await client.rpc('delete_item', {
+			p_org: args.orgId,
+			p_item: args.itemId,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	// ============================================================
+	// Stock RPCs (slice 03). add_stock / move_stock / remove_stock
+	// each write their stock_movements row and update stock in one
+	// transaction; lot and expiration travel with a move.
+	// ============================================================
+	async addStock(
+		client: SupabaseClient,
+		args: {
+			orgId: string;
+			itemId: string;
+			locationId: string;
+			manufacturer: string | null;
+			distributor: string | null;
+			lot: string | null;
+			expiration: string | null;
+			quantity: number;
+			callerId: string;
+		}
+	): Promise<RpcResult> {
+		const res = await client.rpc('add_stock', {
+			p_org: args.orgId,
+			p_item: args.itemId,
+			p_location: args.locationId,
+			p_manufacturer: args.manufacturer,
+			p_distributor: args.distributor,
+			p_lot: args.lot,
+			p_expiration: args.expiration,
+			p_quantity: args.quantity,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	async moveStock(
+		client: SupabaseClient,
+		args: {
+			orgId: string;
+			itemId: string;
+			fromLocationId: string;
+			toLocationId: string;
+			quantity: number;
+			lot: string | null;
+			expiration: string | null;
+			callerId: string;
+		}
+	): Promise<RpcResult> {
+		const res = await client.rpc('move_stock', {
+			p_org: args.orgId,
+			p_item: args.itemId,
+			p_from: args.fromLocationId,
+			p_to: args.toLocationId,
+			p_quantity: args.quantity,
+			p_lot: args.lot,
+			p_expiration: args.expiration,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	async removeStock(
+		client: SupabaseClient,
+		args: {
+			orgId: string;
+			itemId: string;
+			locationId: string;
+			quantity: number;
+			reason: string;
+			lot: string | null;
+			expiration: string | null;
+			callerId: string;
+		}
+	): Promise<RpcResult> {
+		const res = await client.rpc('remove_stock', {
+			p_org: args.orgId,
+			p_item: args.itemId,
+			p_location: args.locationId,
+			p_quantity: args.quantity,
+			p_reason: args.reason,
+			p_lot: args.lot,
+			p_expiration: args.expiration,
 			p_caller: args.callerId
 		});
 		return extract(res as unknown as R);

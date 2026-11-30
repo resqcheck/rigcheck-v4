@@ -6,21 +6,25 @@
 	let { form, data }: PageProps = $props();
 	type M = { org_id: string; user_id: string; username: string; display_name: string; role: string; active: boolean };
 	type O = { id: string; name: string; code: string };
-	const me = data.me as M;
-	const org = data.org as O;
-	const locations = data.locations as {
-		id: string;
-		org_id: string;
-		parent_id: string | null;
-		name: string;
-		type: string;
-		sort_order: number;
-		created_at: string;
-	}[];
-	const isAdmin = data.isAdmin as boolean;
+	const me = $derived(data.me as M);
+	const org = $derived(data.org as O);
+	const locations = $derived(
+		(data.locations as
+			| {
+					id: string;
+					org_id: string;
+					parent_id: string | null;
+					name: string;
+					type: string;
+					sort_order: number;
+					created_at: string;
+				}[]
+			| undefined) ?? []
+	);
+	const isAdmin = $derived(data.isAdmin as boolean);
 	const tree = $derived(buildLocationTree(locations));
 	type Flash = { kind: 'ok' | 'error'; message: string };
-	const flash: Flash | null = (form as ActionData | null)?.flash ?? null;
+	const flash = $derived(((form as ActionData | null)?.flash ?? null) as Flash | null);
 
 	// Flatten the tree into a list of (label, value) pairs for the
 	// parent dropdowns, indented to show nesting.

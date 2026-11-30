@@ -17,13 +17,13 @@
 
 	type M = { org_id: string; user_id: string; username: string; display_name: string; role: Role; active: boolean };
 	type O = { id: string; name: string; code: string };
-	const members = data.members as M[];
-	const me = data.me as M;
-	const org = data.org as O;
+	const members = $derived(data.members as M[]);
+	const me = $derived(data.me as M);
+	const org = $derived(data.org as O);
 	type Flash = { kind: 'ok' | 'error'; message: string; temporaryPassword?: string };
-	const flash: Flash | null = (form as ActionData | null)?.flash ?? null;
+	const flash = $derived(((form as ActionData | null)?.flash ?? null) as Flash | null);
 	const search = typeof location !== 'undefined' ? location.search : '';
-	const tempPassword = search ? new URLSearchParams(search).get('tempPassword') : null;
+	const tempPassword = $derived(search ? new URLSearchParams(search).get('tempPassword') : null);
 
 	const onRoleChange = (e: Event) => {
 		const formEl = (e.target as HTMLSelectElement).closest('form');

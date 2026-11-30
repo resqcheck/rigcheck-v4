@@ -5,8 +5,8 @@
 	let { data }: PageProps = $props();
 	type M = { org_id: string; user_id: string; username: string; display_name: string; role: string; active: boolean };
 	type O = { id: string; name: string; code: string };
-	const me = data.me as M;
-	const org = data.org as O;
+	const me = $derived(data.me as M);
+	const org = $derived(data.org as O);
 
 	const signOut = async () => {
 		const { createClient } = await import('@supabase/supabase-js');
