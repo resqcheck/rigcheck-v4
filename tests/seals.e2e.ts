@@ -49,7 +49,7 @@ test('admin can seal, break and re-seal a sealable location', async () => {
 
 	// After sealing, the badge shows "Sealed #5789".
 	const card2 = nodeCard(page, 'MedInsert');
-	await expect(card2.locator('text=Sealed #5789')).toBeVisible();
+	await expect(card2.locator('[data-testid^="loc-seal-status"]').locator('text=Sealed #5789')).toBeVisible();
 
 	// Break the seal with a reason.
 	const breakForm = card2.locator('form[action*="breakSeal"]');
@@ -59,7 +59,7 @@ test('admin can seal, break and re-seal a sealable location', async () => {
 
 	// After breaking, the badge shows "Opened, needs restock".
 	const card3 = nodeCard(page, 'MedInsert');
-	await expect(card3.locator('text=Opened, needs restock').first()).toBeVisible();
+	await expect(card3.locator('[data-testid^="loc-seal-status"]').locator('text=Opened, needs restock')).toBeVisible();
 
 	// Re-seal with a new number.
 	const resealForm = card3.locator('form[action*="seal"]');
@@ -69,7 +69,7 @@ test('admin can seal, break and re-seal a sealable location', async () => {
 
 	// After re-sealing, the badge shows "Sealed #6012" and needs_restock is cleared.
 	const card4 = nodeCard(page, 'MedInsert');
-	await expect(card4.locator('text=Sealed #6012')).toBeVisible();
+	await expect(card4.locator('[data-testid^="loc-seal-status"]').locator('text=Sealed #6012')).toBeVisible();
 
 	// Seal history is present (3 events: seal, break, seal).
 	const history = card4.locator('[data-testid^="loc-seal-history"]');
