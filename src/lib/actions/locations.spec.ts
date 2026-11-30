@@ -1,0 +1,72 @@
+import { describe, it, expect, vi } from 'vitest';
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+vi.mock('#lib/db/supabase', () => ({
+	getSupabaseService: vi.fn(),
+	authEmail: (u: string, c: string) => `${u.toLowerCase()}@${c.toLowerCase()}.rigcheck.local`
+}));
+
+vi.mock('#lib/db/rpc', () => ({
+	rpc: {
+		createAgencyUser: vi.fn(),
+		addOrgMember: vi.fn(),
+		setOrgMemberRole: vi.fn(),
+		setOrgMemberActive: vi.fn(),
+		setOrgMemberPassword: vi.fn(),
+		cloneLocation: vi.fn()
+	}
+}));
+
+import { cloneLocation } from '#lib/actions/locations';
+import { rpc } from '#lib/db/rpc';
+
+function mockService() {
+	return {
+		from: vi.fn()
+	} as unknown as SupabaseClient;
+}
+
+describe('cloneLocation (actions)', () => {
+	it('trims the new name before passing it to the RPC', async () => {
+		const service = mockService();
+		vi.mocked(rpc.cloneLocation).mockResolvedValue({ ok: true });
+		const res = await cloneLocation(service, {
+			orgId: 'o',
+			locationId: 'loc1',
+			newName: '  Ambulance 1B  ',
+			newParentId: null,
+			callerId: 'admin'
+		});
+		expect(res.ok).toBe(true);
+		expect(rpc.cloneLocation).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining({ orgId: 'o', locationId: 'loc1', newName: 'Ambulance 1B', newParentId: null, callerId: 'admin' })
+		);
+	});
+
+	it('rejects an empty name without calling the RPC', async () => {
+		const service = mockService();
+		const res = await cloneLocation(service, {
+			orgId: 'o',
+			locationId: 'loc1',
+			newName: '   ',
+			newParentId: null,
+			callerId: 'admin'
+		});
+		expect(res).toEqual({ ok: false, error: 'Name is required.' });
+		expect(rpc.cloneLocation).not.toHaveBeenCalled();
+	});
+
+	it('maps a duplicate_name refusal to the user-facing label', async () => {
+		const service = mockService();
+		vi.mocked(rpc.cloneLocation).mockResolvedValue({ ok: false, error: 'duplicate_name' });
+		const res = await cloneLocation(service, {
+			orgId: 'o',
+			locationId: 'loc1',
+			newName: 'Ambulance 1B',
+			newParentId: 'loc2',
+			callerId: 'admin'
+		});
+		expect(res).toEqual({ ok: false, error: 'A location with that name already exists under that parent.' });
+	});
+});

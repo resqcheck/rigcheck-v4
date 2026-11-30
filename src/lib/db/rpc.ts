@@ -102,6 +102,29 @@ export const rpc = {
 	// them with the service-role client and passes p_caller = the
 	// acting admin's user id.
 	// ============================================================
+	// Clone a location's layout: copies the whole subtree rooted at
+	// locationId into a new root named newName under newParentId
+	// (null = top level). Names, types, nesting and sort order are
+	// kept; duplicate sibling names are refused.
+	async cloneLocation(
+		client: SupabaseClient,
+		args: {
+			orgId: string;
+			locationId: string;
+			newName: string;
+			newParentId: string | null;
+			callerId: string;
+		}
+	): Promise<RpcResult> {
+		const res = await client.rpc('clone_location', {
+			p_org: args.orgId,
+			p_location: args.locationId,
+			p_new_name: args.newName,
+			p_new_parent: args.newParentId,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
 	async addLocation(
 		client: SupabaseClient,
 		args: { orgId: string; name: string; type: string; parentId: string | null; callerId: string }

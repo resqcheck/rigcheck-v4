@@ -139,7 +139,28 @@
 						<button type="submit" class="text-blue-600 hover:underline">Move</button>
 					</form>
 
-					<!-- Delete -->
+					<!-- Clone the whole subtree under a new name / new parent -->
+<form method="POST" action="?/clone" class="mt-2 flex flex-wrap items-center gap-2" data-testid="loc-clone-{node.id}">
+  <input type="hidden" name="locationId" value={node.id} />
+  <span class="text-zinc-500">Clone as</span>
+  <input
+    name="newName"
+    required
+    placeholder={node.name + ' (copy)'}
+    autocomplete="off"
+    class="w-40 rounded border border-zinc-300 px-2 py-1"
+  />
+  <select name="newParentId" class="rounded border border-zinc-300 px-2 py-1">
+    <option value="">— top level —</option>
+    {#each parentOptions as p (p.value)}
+      {#if p.value !== node.id}
+        <option value={p.value}>{p.label}</option>
+      {/if}
+    {/each}
+  </select>
+  <button type="submit" class="text-blue-600 hover:underline">Clone layout</button>
+</form>
+<!-- Delete -->
 					{#if hasChildren(node.id)}
 						<form method="POST" action="?/delete" class="mt-2">
 							<input type="hidden" name="locationId" value={node.id} />

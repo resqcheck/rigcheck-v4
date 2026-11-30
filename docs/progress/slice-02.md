@@ -47,16 +47,36 @@ RPC copies a subtree (names, types, nesting, sort order) under a new parent.
 - [x] Live smoke test as app role (SET ROLE authenticated + jwt claim):
       clone ok (count 3) + duplicate-name refusal + cross-org + crew
       refusal; test rows cleaned
-- [ ] rpc.ts: cloneLocation wrapper + rpc.spec.ts test
-- [ ] actions/locations.ts: cloneLocation + error label; + action test
-- [ ] /locations page: Clone form in admin Edit section
-- [ ] Playwright e2e: clone a 3-level vehicle, copy matches, editing the
+- [x] rpc.ts: cloneLocation wrapper + rpc.spec.ts test
+- [x] actions/locations.ts: cloneLocation + error label; + action test
+- [x] /locations page: Clone form in admin Edit section
+- [x] Playwright e2e: clone a 3-level vehicle, copy matches, editing the
       copy does not change the original; duplicate-name error path
-- [ ] Commit gate: svelte-check 0 errors, full vitest + Playwright suites
-- [ ] docs/decisions.md + docs/lessons.md appends, manual browser steps;
+- [x] Commit gate: svelte-check 0 errors, full vitest (32) + Playwright
+      (15) suites
+- [x] docs/decisions.md + docs/lessons.md appends, manual browser steps;
       stop for Tom's check
 
-## Manual browser test steps for Tom
+## Manual browser test steps for Tom (clone step)
+1. Sign in as an admin, open /locations. Build Ambulance 1A (vehicle) at
+   top level; add External compartment 1 (compartment) under it; add
+   Internal cabinet 1 (cabinet) under the compartment.
+2. In the Edit section, open the Ambulance 1A card. In the "Clone as"
+   row: type "Ambulance 1B" in the name box, leave the parent select
+   at "— top level —", click "Clone layout". The tree now shows both
+   vehicles, each with the same compartment and cabinet underneath.
+3. Try the same clone again with the name "Ambulance 1B" — the red
+   flash "A location with that name already exists under that parent."
+   appears and nothing new is added.
+4. Rename the copy: in the Ambulance 1B card, rename it to "Ambulance
+   1B (new rig)". The original Ambulance 1A and its children are
+   untouched.
+5. Refresh: both trees persist.
+
+## Stop
+Clone step complete. Stopping for Tom's check before merging.
+
+## Manual browser test steps for Tom (original tree step)
 1. Sign in as an admin, open /locations. Add "Headquarters" (building) top-level.
 2. Add "Repository" (repository) under Headquarters; add "Cabinet" (cabinet)
    under Repository; add "Bag" (bag) under Cabinet. The Tree section shows the

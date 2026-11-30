@@ -73,6 +73,31 @@ export async function deleteLocation(
 	return mapLocationResult(result);
 }
 
+// Clone a location's layout: copy the whole subtree rooted at
+// locationId into a new root named newName under newParentId
+// (null = top level). Names, types, nesting and sort order are
+// kept; duplicate sibling names are refused by the RPC.
+export async function cloneLocation(
+	service: SupabaseClient,
+	args: {
+		orgId: string;
+		locationId: string;
+		newName: string;
+		newParentId: string | null;
+		callerId: string;
+	}
+): Promise<LocationActionResult> {
+	if (!args.newName.trim()) return { ok: false, error: 'Name is required.' };
+	const result = await rpc.cloneLocation(service, {
+		orgId: args.orgId,
+		locationId: args.locationId,
+		newName: args.newName.trim(),
+		newParentId: args.newParentId,
+		callerId: args.callerId
+	});
+	return mapLocationResult(result);
+}
+
 function mapLocationResult(result: RpcResult): LocationActionResult {
 	if (result.ok) return { ok: true };
 	const labels: Record<string, string> = {
@@ -83,6 +108,7 @@ function mapLocationResult(result: RpcResult): LocationActionResult {
 		location_not_found: 'That location is not in this agency.',
 		cycle: 'A location cannot be moved under itself or one of its own sublocations.',
 		has_children: 'Delete the sublocations under it first.',
+		duplicate_name: 'A location with that name already exists under that parent.',
 		unique_violation: 'Something went wrong creating the location.'
 	};
 	return { ok: false, error: labels[result.error ?? ''] ?? `Operation failed (${result.error}).` };

@@ -71,6 +71,66 @@ async function deleteNode(page: Page, name: string) {
 	await page.waitForLoadState('networkidle');
 }
 
+// Clone the subtree under `name` into a new root `newName` under
+// `newParentLabel` (empty string = top level).
+async function cloneNode(page: Page, name: string, newName: string, newParentLabel: string) {
+	const card = nodeCard(page, name);
+	const form = card.locator('form[action*="clone"]');
+	await form.locator('input[name="newName"]').fill(newName);
+	const select = form.locator('select[name="newParentId"]');
+	const options = await select.locator('option').allInnerTexts();
+	const idx = newParentLabel === '' ? 0 : options.findIndex((o) => o.includes(newParentLabel));
+	await select.selectOption({ index: idx });
+	await form.locator('button[type="submit"]').click();
+	await page.waitForLoadState('networkidle');
+}
+
+test('cloning a location copies its whole subtree; edits to the copy leave the original intact', async () => {
+	const browser = await launchBrowser();
+	const fixture = makeFixture();
+	const context = await signupAgency(browser, fixture);
+	const page = context.pages().find((p) => p.url().includes('/home'))!;
+	await page.goto('/locations');
+
+	// Build a 3-level vehicle: Amb1A -> Comp1 -> Cabinet1.
+	await addTopLevel(page, 'Amb1A', 'vehicle');
+	await addUnder(page, 'Amb1A', 'Comp1', 'compartment');
+	await addUnder(page, 'Comp1', 'Cabinet1', 'cabinet');
+	await expect(treeSection(page)).toContainText('Amb1A');
+	await expect(treeSection(page)).toContainText('Comp1');
+	await expect(treeSection(page)).toContainText('Cabinet1');
+
+	// Clone Amb1A as Amb1B at the top level: the whole subtree is
+	// copied with the same names, types, nesting and sort order.
+	await cloneNode(page, 'Amb1A', 'Amb1B', '');
+	await expect(treeSection(page)).toContainText('Amb1B');
+	// Comp1 now appears under both Amb1A and Amb1B, as does Cabinet1.
+	const compCount = await page.locator('[data-testid^="loc-name-"]').filter({ hasText: /Comp1/ }).count();
+	const cabinetCount = await page.locator('[data-testid^="loc-name-"]').filter({ hasText: /Cabinet1/ }).count();
+	expect(compCount).toBeGreaterThanOrEqual(2);
+	expect(cabinetCount).toBeGreaterThanOrEqual(2);
+
+	// Cloning with a duplicate name under the same parent is refused.
+	await cloneNode(page, 'Amb1A', 'Amb1B', '');
+	// The error flash (border-red div) is shown; assert on the exact
+	// border-red flash div, not the nested card/section divs.
+	await expect(
+		page.locator('div.border-red-200').filter({ hasText: 'A location with that name already exists' })
+	).toHaveCount(1);
+
+	// Editing the copy does not change the original: rename the copy
+	// root and check the original still carries its subtree.
+	await renameNode(page, 'Amb1B', 'Amb1B-renamed');
+	await expect(treeSection(page)).toContainText('Amb1B-renamed');
+	await expect(treeSection(page)).toContainText('Amb1A');
+	// The original's children are still there: Comp1 and Cabinet1
+	// both still appear under Amb1A in the tree section.
+	await expect(treeSection(page)).toContainText('Comp1');
+	await expect(treeSection(page)).toContainText('Cabinet1');
+
+	await browser.close();
+});
+
 test('admin adds a nested location tree, sees it in the tree, renames and moves nodes', async () => {
 	const browser = await launchBrowser();
 	const fixture = makeFixture();

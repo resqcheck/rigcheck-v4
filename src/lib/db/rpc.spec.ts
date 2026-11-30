@@ -113,4 +113,37 @@ describe('rpc', () => {
 		});
 		expect((res as { error: string }).error).toBe('has_children');
 	});
+
+	it('calls clone_location with the right params and a nullable parent', async () => {
+		const c = makeClient([{ ok: true }]);
+		await rpc.cloneLocation(c as never, {
+			orgId: 'o',
+			locationId: 'loc1',
+			newName: 'Ambulance 1B',
+			newParentId: null,
+			callerId: 'admin'
+		});
+		expect(c.rpc).toHaveBeenCalledWith(
+			'clone_location',
+			expect.objectContaining({
+				p_org: 'o',
+				p_location: 'loc1',
+				p_new_name: 'Ambulance 1B',
+				p_new_parent: null,
+				p_caller: 'admin'
+			})
+		);
+	});
+
+	it('maps clone_location duplicate_name refusal', async () => {
+		const c = makeClient([{ ok: false, error: 'duplicate_name' }]);
+		const res = await rpc.cloneLocation(c as never, {
+			orgId: 'o',
+			locationId: 'loc1',
+			newName: 'Ambulance 1B',
+			newParentId: 'loc2',
+			callerId: 'admin'
+		});
+		expect((res as { error: string }).error).toBe('duplicate_name');
+	});
 });

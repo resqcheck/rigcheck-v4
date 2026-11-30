@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { userClientFromToken } from '#lib/cookie';
 import { getSupabaseService, type OrgMember, type Org } from '#lib/db/supabase';
-import { addLocation, renameLocation, setLocationParent, deleteLocation } from '#lib/actions/locations';
+import { addLocation, renameLocation, setLocationParent, deleteLocation, cloneLocation } from '#lib/actions/locations';
 import { LOCATION_TYPES, type LocationType } from '#lib/auth-helpers';
 import type { LocationRow } from '#lib/locations';
 
@@ -109,6 +109,22 @@ export const actions = {
 		const result = await setLocationParent(service, {
 			orgId: me.org_id,
 			locationId: String(form.get('locationId') ?? ''),
+			newParentId,
+			callerId: me.user_id
+		});
+		if (!result.ok) return fail(400, { flash: { kind: 'error', message: result.error } } as { flash?: Flash });
+		redirect(303, '/locations');
+	},
+
+	clone: async ({ request, locals }) => {
+		const { me } = await currentAdmin({ locals });
+		const form = await request.formData();
+		const service = getSupabaseService();
+		const newParentId = String(form.get('newParentId') ?? '') || null;
+		const result = await cloneLocation(service, {
+			orgId: me.org_id,
+			locationId: String(form.get('locationId') ?? ''),
+			newName: String(form.get('newName') ?? ''),
 			newParentId,
 			callerId: me.user_id
 		});
