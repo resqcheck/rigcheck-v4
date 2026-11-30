@@ -72,4 +72,78 @@ describe('rpc', () => {
 			expect.objectContaining({ p_active: false, p_caller: 'me' })
 		);
 	});
+
+	it('calls add_location with the right params', async () => {
+		const c = makeClient([{ ok: true, location_id: 'loc1' }]);
+		const res = await rpc.addLocation(c as never, {
+			orgId: 'o',
+			name: 'Headquarters',
+			type: 'building',
+			parentId: null,
+			callerId: 'admin'
+		});
+		expect(res.ok).toBe(true);
+		expect(res.location_id).toBe('loc1');
+		expect(c.rpc).toHaveBeenCalledWith(
+			'add_location',
+			expect.objectContaining({ p_org: 'o', p_name: 'Headquarters', p_type: 'building', p_parent: null, p_caller: 'admin' })
+		);
+	});
+
+	it('calls set_location_parent with a nullable parent', async () => {
+		const c = makeClient([{ ok: true }]);
+		await rpc.setLocationParent(c as never, {
+			orgId: 'o',
+			locationId: 'loc1',
+			newParentId: 'loc2',
+			callerId: 'admin'
+		});
+		expect(c.rpc).toHaveBeenCalledWith(
+			'set_location_parent',
+			expect.objectContaining({ p_org: 'o', p_location: 'loc1', p_new_parent: 'loc2', p_caller: 'admin' })
+		);
+	});
+
+	it('maps delete_location has_children refusal', async () => {
+		const c = makeClient([{ ok: false, error: 'has_children' }]);
+		const res = await rpc.deleteLocation(c as never, {
+			orgId: 'o',
+			locationId: 'loc1',
+			callerId: 'admin'
+		});
+		expect((res as { error: string }).error).toBe('has_children');
+	});
+
+	it('calls clone_location with the right params and a nullable parent', async () => {
+		const c = makeClient([{ ok: true }]);
+		await rpc.cloneLocation(c as never, {
+			orgId: 'o',
+			locationId: 'loc1',
+			newName: 'Ambulance 1B',
+			newParentId: null,
+			callerId: 'admin'
+		});
+		expect(c.rpc).toHaveBeenCalledWith(
+			'clone_location',
+			expect.objectContaining({
+				p_org: 'o',
+				p_location: 'loc1',
+				p_new_name: 'Ambulance 1B',
+				p_new_parent: null,
+				p_caller: 'admin'
+			})
+		);
+	});
+
+	it('maps clone_location duplicate_name refusal', async () => {
+		const c = makeClient([{ ok: false, error: 'duplicate_name' }]);
+		const res = await rpc.cloneLocation(c as never, {
+			orgId: 'o',
+			locationId: 'loc1',
+			newName: 'Ambulance 1B',
+			newParentId: 'loc2',
+			callerId: 'admin'
+		});
+		expect((res as { error: string }).error).toBe('duplicate_name');
+	});
 });
