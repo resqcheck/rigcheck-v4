@@ -18,6 +18,14 @@
 - [x] Commit gate: svelte-check 0 errors, full suites pass
 - [x] docs/decisions.md + docs/lessons.md appends, manual browser steps
 
+## Fixes (password handling, requested 2026-11-30)
+- [ ] users page: "Reset password" disabled on own row + server refuses target = caller
+- [ ] /home: "Change my password" form (current/new/confirm, server-verifies current, stays signed in)
+- [ ] admin reset: type-or-generate form, visible box + copy until dismissed
+- [ ] e2e tests for 1, 2, 3; new specs first (tail -40), then full gate
+- [ ] commit gate: svelte-check, vitest, playwright full
+- [ ] push branch + manual browser steps
+
 ## Notes
 - [x] Progress file + commit
 - [x] Scaffold SvelteKit (sv CLI, Svelte 5, TS, Tailwind v4)  // sv create . minimal ts + tailwindcss + vitest, .npmrc engine-strict
