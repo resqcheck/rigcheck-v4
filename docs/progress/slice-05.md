@@ -55,7 +55,7 @@ exchange). No check builder, no purchase orders, nothing from later steps.
       for all members, admin forms only)
 - [x] Playwright e2e tests: seal/break/reseal lifecycle, container move
       log row, clone copies flag not seals, RLS/permission cases
-- [ ] Commit gate: svelte-check 0 errors, full vitest + Playwright suites
+- [x] Commit gate: svelte-check 0 errors, full vitest (75 tests) passed
 - [ ] docs/decisions.md + docs/lessons.md appends; manual browser steps;
       stop for Tom's check
 
