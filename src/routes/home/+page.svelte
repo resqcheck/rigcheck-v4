@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY } from '$app/env/public';
-	import type { PageProps } from './$types';
+	import type { ActionData, PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 	type M = { org_id: string; user_id: string; username: string; display_name: string; role: string; active: boolean };
 	type O = { id: string; name: string; code: string };
 	const me = data.me as M;
 	const org = data.org as O;
+	type Flash = { kind: 'ok' | 'error'; message: string };
+	const flash: Flash | null = (form as ActionData | null)?.flash ?? null;
 
 	const signOut = async () => {
 		const { createClient } = await import('@supabase/supabase-js');
@@ -28,4 +30,28 @@
 		<a href="/users" class="text-blue-600 hover:underline">Users</a>
 		<button onclick={signOut} class="text-zinc-600 hover:text-zinc-900">Log out</button>
 	</nav>
+
+	<section class="mt-8">
+		<h2 class="text-lg font-medium">Change my password</h2>
+		{#if flash}
+			<div class="mt-3 rounded border p-3 text-sm {flash.kind === 'error' ? 'border-red-200 bg-red-50 text-red-700' : 'border-green-200 bg-green-50 text-green-700'}">
+				{flash.message}
+			</div>
+		{/if}
+		<form method="POST" action="?/changePassword" class="mt-3 grid gap-3 text-sm">
+			<label class="block">
+				<span class="text-zinc-600">Current password</span>
+				<input name="currentPassword" type="password" required autocomplete="current-password" class="mt-1 w-full rounded border border-zinc-300 px-3 py-2" />
+			</label>
+			<label class="block">
+				<span class="text-zinc-600">New password</span>
+				<input name="newPassword" type="password" required minlength="6" autocomplete="new-password" class="mt-1 w-full rounded border border-zinc-300 px-3 py-2" />
+			</label>
+			<label class="block">
+				<span class="text-zinc-600">Confirm new password</span>
+				<input name="confirm" type="password" required minlength="6" autocomplete="new-password" class="mt-1 w-full rounded border border-zinc-300 px-3 py-2" />
+			</label>
+			<button type="submit" class="self-start rounded bg-zinc-900 px-4 py-2 font-medium text-white">Change password</button>
+		</form>
+	</section>
 </div>

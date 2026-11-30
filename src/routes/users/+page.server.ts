@@ -83,6 +83,24 @@ export const actions = {
 		const { me } = await currentAdmin({ locals });
 		const form = await request.formData();
 		const targetUserId = String(form.get('targetUserId') ?? '');
+		const newPassword = String(form.get('newPassword') ?? '').trim();
+		const service = getSupabaseService();
+		const result = await resetPassword(service, {
+			orgId: me.org_id,
+			targetUserId,
+			callerId: me.user_id,
+			newPassword: newPassword.length > 0 ? newPassword : undefined
+		});
+		if (!result.ok) return fail(400, { flash: { kind: 'error', message: result.error } } as { flash?: Flash });
+		redirect(303, '/users?tempPassword=' + encodeURIComponent(result.temporaryPassword ?? ''));
+	},
+
+	// Per-row "Reset password" link in the members table. No optional
+	// password field here — the server generates a short readable one.
+	rowResetPassword: async ({ request, locals }) => {
+		const { me } = await currentAdmin({ locals });
+		const form = await request.formData();
+		const targetUserId = String(form.get('targetUserId') ?? '');
 		const service = getSupabaseService();
 		const result = await resetPassword(service, { orgId: me.org_id, targetUserId, callerId: me.user_id });
 		if (!result.ok) return fail(400, { flash: { kind: 'error', message: result.error } } as { flash?: Flash });

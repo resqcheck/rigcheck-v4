@@ -3,11 +3,16 @@
 	import { ROLE_OPTIONS, type Role } from '#lib/auth-helpers';
 	import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY } from '$app/env/public';
 
-	let { form, data, last }: PageProps = $props();
-	type Last = { reset?: { targetUsername: string; temporaryPassword: string; dismissed?: boolean } };
-	const lastReset = (last as Last | null)?.reset ?? null;
-	// The box stays on screen until the admin dismisses it (or navigates).
+	let { form, data }: PageProps = $props();
+	// The reset box stays on screen until the admin dismisses it (or navigates).
 	const dismissed = $state(false);
+	// "Generate" fills the optional password field with a short readable
+	// value, e.g. maple-river-stone-42. Left empty = server generates one.
+	const generatePw = async () => {
+		const { generateShortReadablePassword } = await import('#lib/actions/users');
+		const el = document.querySelector<HTMLInputElement>('input[name="resetPassword"]');
+		if (el) el.value = generateShortReadablePassword();
+	};
 
 	type M = { org_id: string; user_id: string; username: string; display_name: string; role: Role; active: boolean };
 	type O = { id: string; name: string; code: string };
@@ -46,10 +51,23 @@
 		</div>
 	{/if}
 
-	{#if tempPassword}
+	{#if tempPassword && !dismissed}
 		<div class="mt-4 rounded border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">
-			New temporary password: <code class="font-mono">{tempPassword}</code>
-			Give it to the user; it works on their next sign-in.
+			<div class="flex items-center justify-between gap-2">
+				<strong>New password</strong>
+				<button type="button" class="text-xs underline" onclick={() => (dismissed = true)}>Dismiss</button>
+			</div>
+			<div class="mt-2 flex items-center gap-2 rounded bg-white p-2">
+				<code class="font-mono">{tempPassword}</code>
+				<button
+					type="button"
+					class="text-xs text-blue-700 underline"
+					onclick={() => navigator.clipboard?.writeText(tempPassword)}
+				>
+					Copy
+				</button>
+			</div>
+			<p class="mt-1 text-xs">Give it to the user; it works on their next sign-in.</p>
 		</div>
 	{/if}
 
@@ -78,6 +96,39 @@
 			</label>
 			<div class="col-span-2">
 				<button type="submit" class="rounded bg-zinc-900 px-4 py-2 font-medium text-white">Create user</button>
+			</div>
+		</form>
+	</section>
+
+	<section class="mt-6 rounded-lg border border-zinc-200 bg-white p-5">
+	</section>
+
+	<section class="mt-6 rounded-lg border border-zinc-200 bg-white p-5">
+		<h2 class="text-lg font-medium">Reset a password</h2>
+		<p class="mt-1 text-sm text-zinc-600">
+			Pick a member, optionally type a new password or press Generate for a short readable one
+			(e.g. maple-river-stone-42). Leave it blank to have the server generate one.
+		</p>
+		<form method="POST" action="?/resetPassword" class="mt-4 grid grid-cols-2 gap-4 text-sm">
+			<label class="block">
+				<span class="text-zinc-600">Member</span>
+				<select name="targetUserId" class="mt-1 w-full rounded border border-zinc-300 px-3 py-2">
+					{#each members as m (m.user_id)}
+						{#if m.user_id !== me.user_id}
+							<option value={m.user_id}>{m.username}</option>
+						{/if}
+					{/each}
+				</select>
+			</label>
+			<label class="block">
+				<span class="text-zinc-600">New password (optional)</span>
+				<div class="mt-1 flex items-center gap-2">
+					<input name="newPassword" minlength="6" class="w-full rounded border border-zinc-300 px-3 py-2" />
+					<button type="button" class="rounded border px-3 py-2 text-xs" onclick={generatePw}>Generate</button>
+				</div>
+			</label>
+			<div class="col-span-2">
+				<button type="submit" class="rounded bg-zinc-900 px-4 py-2 font-medium text-white">Reset password</button>
 			</div>
 		</form>
 	</section>
@@ -117,9 +168,16 @@
 						</td>
 						<td class="py-3 text-right">
 							<div class="space-x-3">
-								<form method="POST" action="?/resetPassword" class="inline">
+								<form method="POST" action="?/rowResetPassword" class="inline">
 									<input type="hidden" name="targetUserId" value={m.user_id} />
-									<button type="submit" class="text-blue-600 hover:underline">Reset password</button>
+									<button
+										type="submit"
+										disabled={m.user_id === me.user_id}
+										class={m.user_id === me.user_id ? 'text-zinc-400 cursor-not-allowed' : 'text-blue-600 hover:underline'}
+										{title=m.user_id === me.user_id ? 'Use "Change my password" on the home page instead.' : undefined}
+									>
+										Reset password
+									</button>
 								</form>
 								{#if m.active}
 								{#if isLastActiveAdmin && m.role === 'admin' && m.active}

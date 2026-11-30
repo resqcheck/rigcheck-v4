@@ -1,6 +1,9 @@
-import { redirect } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
 import { userClientFromToken } from '#lib/cookie';
-import { getSupabaseService, type OrgMember } from '#lib/db/supabase';
+import { getSupabaseService, type OrgMember, authEmail } from '#lib/db/supabase';
+import { changeOwnPassword } from '#lib/actions/users';
+
+type Flash = { kind: 'ok' | 'error'; message: string };
 
 export async function load({ locals }: { locals: { token?: string } }) {
 	if (!locals.token) redirect(302, '/login');
@@ -26,3 +29,27 @@ export async function load({ locals }: { locals: { token?: string } }) {
 
 	return { org, me };
 }
+
+export const actions = {
+	changePassword: async ({ request, locals }): Promise<{ status: number; data?: { flash?: Flash } }> => {
+		if (!locals.token) redirect(302, '/login');
+		const userClient = userClientFromToken(locals.token!);
+		const { data: meUser } = await userClient.auth.getUser();
+		const username = String(meUser.user?.user_metadata?.username ?? '');
+		const code = String(meUser.user?.user_metadata?.agency_code ?? '');
+		const form = await request.formData();
+		const result = await changeOwnPassword(userClient, {
+			currentPassword: String(form.get('currentPassword') ?? ''),
+			newPassword: String(form.get('newPassword') ?? ''),
+			confirm: String(form.get('confirm') ?? ''),
+			email: authEmail(username, code)
+		});
+		if (!result.ok) {
+			return fail(400, { flash: { kind: 'error', message: result.error } } as { flash?: Flash });
+		}
+		// 200 re-renders the page with the flash instead of a 303; the
+		// session refresh inside changeOwnPassword keeps the admin signed
+		// in (the cookie token is still valid after a password update).
+		return fail(200, { flash: { kind: 'ok', message: result.message ?? 'Password changed.' } } as { flash?: Flash });
+	}
+};
