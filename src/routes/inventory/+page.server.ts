@@ -67,11 +67,14 @@ async function currentMember(ctx: { locals: { token?: string } }) {
 	if (locRes.error) console.warn('locations read failed:', locRes.error.message);
 	const viewRes = await userClient.from('inventory_view').select('*').eq('org_id', me.org_id);
 	if (viewRes.error) console.warn('inventory read failed:', viewRes.error.message);
+	const itemsRes = await userClient.from('items').select('*').eq('org_id', me.org_id).order('name');
+	if (itemsRes.error) console.warn('items read failed:', itemsRes.error.message);
 	return {
 		me,
 		org: (org as Org | null),
 		locations: (locRes.data ?? []) as LocationRow[],
 		inventory: (viewRes.data ?? []) as InventoryRow[],
+		items: (itemsRes.data ?? []) as { id: string; name: string }[],
 		removeReasons: STOCK_REMOVE_REASONS
 	};
 }
@@ -85,8 +88,8 @@ async function currentAdmin(ctx: { locals: { token?: string } }) {
 }
 
 export async function load({ locals }: { locals: { token?: string } }) {
-	const { me, org, locations, inventory, removeReasons } = await currentMember({ locals });
-	return { me, org, locations, inventory, isAdmin: me.role === 'admin' && me.active, removeReasons };
+	const { me, org, locations, inventory, items, removeReasons } = await currentMember({ locals });
+	return { me, org, locations, inventory, items, isAdmin: me.role === 'admin' && me.active, removeReasons };
 }
 
 export const actions = {

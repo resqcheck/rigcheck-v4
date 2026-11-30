@@ -71,10 +71,10 @@
 		expanded = new Set([...expanded, stockId]);
 		if (movements[stockId] === undefined && !loading[stockId]) {
 			loading[stockId] = true;
-			fetch(`/inventory/${stockId}/movements`)
+			fetch(`/inventory/${stockId}.json`)
 				.then(async (r) => {
-					const rows = (await r.json()) as MovementRow[];
-					movements[stockId] = rows;
+					const body = (await r.json()) as { data: MovementRow[] };
+					movements[stockId] = body.data ?? [];
 					loading[stockId] = false;
 				})
 				.catch(() => {
@@ -126,8 +126,10 @@
 	const itemNames = $derived([...new Set(inventory.map((r) => r.item_name).filter(Boolean))]);
 
 	// ---- Admin stock forms ----
-	const itemsById = $derived(new Map(inventory.map((r) => [r.item_id, r])));
-	const distinctItems = $derived([...itemsById.values()]);
+	// The add-stock item dropdown lists every item in the catalog (not
+	// just items that already have stock rows), so a new item can
+	// receive its first stock without a circular dependency.
+	const catalogItems = $derived((data.items as { id: string; name: string }[] | undefined) ?? []);
 </script>
 
 <div class="mx-auto mt-10 max-w-5xl px-4">
@@ -297,8 +299,8 @@
 					<span class="text-zinc-600">Item</span>
 				<select name="itemId" required class="mt-1 w-full rounded border border-zinc-300 px-2 py-1" data-testid="add-item">
 					<option value="">— pick an item —</option>
-					{#each distinctItems as it (it.item_id)}
-						<option value={it.item_id}>{it.item_name}</option>
+						{#each catalogItems as it (it.id)}
+							<option value={it.id}>{it.name}</option>
 					{/each}
 				</select>
 				</label>

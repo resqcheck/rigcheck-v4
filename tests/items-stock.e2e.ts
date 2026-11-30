@@ -9,11 +9,17 @@ const addItemSection = (page: Page) =>
 const catalogSection = (page: Page) =>
 	page.locator('section', { has: page.locator('h2', { hasText: 'Catalog' }) });
 
-async function addItem(page: Page, name: string, opts: { serialized?: boolean; serialNumber?: string } = {}) {
+async function addItem(
+	page: Page,
+	name: string,
+	opts: { serialized?: boolean; serialNumber?: string; tracksExpiration?: boolean; tracksLot?: boolean } = {}
+) {
 	const s = addItemSection(page);
 	await s.locator('input[name="name"]').fill(name);
 	if (opts.serialized) await s.locator('[data-testid="add-serialized-toggle"]').check();
 	if (opts.serialNumber) await s.locator('input[name="serialNumber"]').fill(opts.serialNumber);
+	if (opts.tracksExpiration) await s.locator('input[name="tracksExpiration"]').check();
+	if (opts.tracksLot) await s.locator('input[name="tracksLot"]').check();
 	await s.locator('button[type="submit"]').click();
 	await page.waitForLoadState('networkidle');
 }
@@ -43,7 +49,11 @@ async function addStockToLocation(
 	opts: { lot?: string; expiration?: string } = {}
 ) {
 	const s = addStockSection(page);
-	await s.locator('[data-testid="add-item"]').selectOption({ label: itemName });
+	const itemSelect = s.locator('[data-testid="add-item"]');
+	const itemOptions = await itemSelect.locator('option').allInnerTexts();
+	const itemIdx = itemOptions.findIndex((o) => o.includes(itemName));
+	expect(itemIdx).toBeGreaterThanOrEqual(0);
+	await itemSelect.selectOption({ index: itemIdx });
 	const locSelect = s.locator('[data-testid="add-location"]');
 	const options = await locSelect.locator('option').allInnerTexts();
 	const idx = options.findIndex((o) => o.includes(locationLabel));
@@ -124,7 +134,7 @@ test('epi routine: receive 30, remove 2 expired, move 2 — quantities track on 
 	await addTopLevel(page, 'Ambulance 1A', 'vehicle');
 
 	await page.goto('/items');
-	await addItem(page, 'Epinephrine 1 mg');
+	await addItem(page, 'Epinephrine 1 mg', { tracksExpiration: true, tracksLot: true });
 	await page.goto('/inventory');
 
 	// Receive 30 vials into the main repository.
@@ -145,8 +155,8 @@ test('epi routine: receive 30, remove 2 expired, move 2 — quantities track on 
 		.locator('form[action*="remove"]')
 		.filter({ has: page.locator('input[name="lot"][value="LOT-EP-OLD"]') });
 	await removeForm.locator('select[name="reason"]').selectOption('expired');
-	await removeForm.locator('input[name="quantity"]').fill('2');
-	await removeForm.locator('button[type="submit"]').click();
+	await removeForm.locator('input[name="quantity"]').first().fill('2');
+	await removeForm.locator('button[type="submit"]').first().click();
 	await page.waitForLoadState('networkidle');
 
 	// The expired lot is gone from the list (row deleted at zero on hand).
@@ -158,9 +168,10 @@ test('epi routine: receive 30, remove 2 expired, move 2 — quantities track on 
 	const moveForm = page
 		.locator('form[action*="move"]')
 		.filter({ has: page.locator('input[name="lot"][value="LOT-EP-1"]') });
-	await moveForm.locator('[data-testid^="inv-move-to-"]').selectOption({ label: 'Ambulance 1A' });
-	await moveForm.locator('input[name="quantity"]').fill('2');
-	await moveForm.locator('button[type="submit"]').click();
+	const moveToOpts = await moveForm.locator('[data-testid^="inv-move-to-"]').locator('option').allInnerTexts();
+	await moveForm.locator('[data-testid^="inv-move-to-"]').selectOption({ index: moveToOpts.findIndex((o) => o.includes('Ambulance 1A')) });
+	await moveForm.locator('input[name="quantity"]').first().fill('2');
+	await moveForm.locator('button[type="submit"]').first().click();
 	await page.waitForLoadState('networkidle');
 
 	// Repository ends at 28, ambulance holds 2 of the new lot.
@@ -184,8 +195,8 @@ test('inventory filters by location and item; expired rows red, expiring-soon ro
 	await addTopLevel(page, 'Ambulance 1A', 'vehicle');
 
 	await page.goto('/items');
-	await addItem(page, 'Epinephrine 1 mg');
-	await addItem(page, 'NRB');
+	await addItem(page, 'Epinephrine 1 mg', { tracksExpiration: true, tracksLot: true });
+	await addItem(page, 'NRB', { tracksExpiration: true, tracksLot: true });
 	await page.goto('/inventory');
 
 	// Expired lot at the main repository -> red row.
@@ -216,7 +227,8 @@ test('inventory filters by location and item; expired rows red, expiring-soon ro
 
 	// Item filter: only the epi row remains.
 	const itemFilter = page.locator('[data-testid="filter-item"]');
-	await itemFilter.selectOption({ label: 'Epinephrine 1 mg' });
+	const itemFilterOpts = await itemFilter.locator('option').allInnerTexts();
+	await itemFilter.selectOption({ index: itemFilterOpts.findIndex((o) => o.includes('Epinephrine 1 mg')) });
 	const visibleRows = page.locator('[data-testid^="inv-row-"]');
 	expect(await visibleRows.count()).toBe(1);
 	await expect(visibleRows.first()).toContainText('Epinephrine 1 mg');
