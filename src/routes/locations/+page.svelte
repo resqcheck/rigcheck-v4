@@ -114,8 +114,8 @@
 				<p class="mt-3 text-sm text-zinc-500">Nothing to edit yet.</p>
 			{/if}
 			{#each allNodes as node (node.id)}
-				<div class="mt-4 rounded border border-zinc-100 p-3 text-sm">
-					<div class="font-medium">{node.name} <span class="text-zinc-400">({node.type})</span></div>
+				<div class="mt-4 rounded border border-zinc-100 p-3 text-sm" data-testid="loc-card-{node.id}">
+					<div class="font-medium" data-testid="loc-name-{node.id}">{node.name} <span class="text-zinc-400">({node.type})</span></div>
 
 					<!-- Rename -->
 					<form method="POST" action="?/rename" class="mt-2 flex items-center gap-2">
