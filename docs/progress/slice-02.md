@@ -36,6 +36,24 @@ No items, stock, seals, checks, clone or unit/shift labels in this slice.
 - vitest: 27 passed (locations.spec 4 + rpc.spec 7 + users.spec 16).
 - Playwright: 14 passed (3 new locations + 11 existing).
 
+## Clone step (added 2026-12-01)
+Add the missing piece of spec step 2: clone a location's layout. One admin-gated
+RPC copies a subtree (names, types, nesting, sort order) under a new parent.
+- [ ] Progress file update + commit
+- [ ] Migration: unique (org_id, parent_id, name) constraint + clone_location
+      RPC (recursive subtree copy, status object, duplicate-name refusal);
+      apply with ON_ERROR_STOP
+- [ ] Live smoke test as app role (SET ROLE authenticated + jwt claim):
+      clone ok + duplicate-name refusal; clean up test rows
+- [ ] rpc.ts: cloneLocation wrapper + rpc.spec.ts test
+- [ ] actions/locations.ts: cloneLocation + error label; + action test
+- [ ] /locations page: Clone form in admin Edit section
+- [ ] Playwright e2e: clone a 3-level vehicle, copy matches, editing the
+      copy does not change the original; duplicate-name error path
+- [ ] Commit gate: svelte-check 0 errors, full vitest + Playwright suites
+- [ ] docs/decisions.md + docs/lessons.md appends, manual browser steps;
+      stop for Tom's check
+
 ## Manual browser test steps for Tom
 1. Sign in as an admin, open /locations. Add "Headquarters" (building) top-level.
 2. Add "Repository" (repository) under Headquarters; add "Cabinet" (cabinet)
