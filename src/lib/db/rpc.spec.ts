@@ -240,4 +240,127 @@ describe('rpc', () => {
 		});
 		expect((res as { error: string }).error).toBe('insufficient_stock');
 	});
+
+	it('calls add_placeholder with the right params', async () => {
+		const c = makeClient([{ ok: true, placeholder_id: 'ph1' }]);
+		const res = await rpc.addPlaceholder(c as never, {
+			orgId: 'o',
+			locationId: 'loc1',
+			itemId: 'i1',
+			quantity: 4,
+			callerId: 'admin'
+		});
+		expect(res.ok).toBe(true);
+		expect(c.rpc).toHaveBeenCalledWith(
+			'add_placeholder',
+			expect.objectContaining({ p_org: 'o', p_location: 'loc1', p_item: 'i1', p_quantity: 4, p_caller: 'admin' })
+		);
+	});
+
+	it('maps add_placeholder bad_quantity refusal', async () => {
+		const c = makeClient([{ ok: false, error: 'bad_quantity' }]);
+		const res = await rpc.addPlaceholder(c as never, {
+			orgId: 'o',
+			locationId: 'loc1',
+			itemId: 'i1',
+			quantity: 0,
+			callerId: 'admin'
+		});
+		expect((res as { error: string }).error).toBe('bad_quantity');
+	});
+
+	it('calls delete_placeholder with the right params', async () => {
+		const c = makeClient([{ ok: true }]);
+		await rpc.deletePlaceholder(c as never, {
+			orgId: 'o',
+			placeholderId: 'ph1',
+			callerId: 'admin'
+		});
+		expect(c.rpc).toHaveBeenCalledWith(
+			'delete_placeholder',
+			expect.objectContaining({ p_org: 'o', p_placeholder: 'ph1', p_caller: 'admin' })
+		);
+	});
+
+	it('calls add_slot with allowed_item_ids array', async () => {
+		const c = makeClient([{ ok: true, slot_id: 'sl1' }]);
+		const res = await rpc.addSlot(c as never, {
+			orgId: 'o',
+			locationId: 'loc1',
+			quantity: 1,
+			allowedItemIds: ['i1', 'i2'],
+			callerId: 'admin'
+		});
+		expect(res.ok).toBe(true);
+		expect(c.rpc).toHaveBeenCalledWith(
+			'add_slot',
+			expect.objectContaining({ p_org: 'o', p_location: 'loc1', p_quantity: 1, p_allowed_items: ['i1', 'i2'], p_caller: 'admin' })
+		);
+	});
+
+	it('maps add_slot no_allowed_items refusal', async () => {
+		const c = makeClient([{ ok: false, error: 'no_allowed_items' }]);
+		const res = await rpc.addSlot(c as never, {
+			orgId: 'o',
+			locationId: 'loc1',
+			quantity: 1,
+			allowedItemIds: [],
+			callerId: 'admin'
+		});
+		expect((res as { error: string }).error).toBe('no_allowed_items');
+	});
+
+	it('calls update_slot with allowed_item_ids and quantity', async () => {
+		const c = makeClient([{ ok: true }]);
+		await rpc.updateSlot(c as never, {
+			orgId: 'o',
+			slotId: 'sl1',
+			quantity: 2,
+			allowedItemIds: ['i2'],
+			callerId: 'admin'
+		});
+		expect(c.rpc).toHaveBeenCalledWith(
+			'update_slot',
+			expect.objectContaining({ p_org: 'o', p_slot: 'sl1', p_quantity: 2, p_allowed_items: ['i2'], p_caller: 'admin' })
+		);
+	});
+
+	it('calls set_slot_item with a nullable current item', async () => {
+		const c = makeClient([{ ok: true }]);
+		await rpc.setSlotItem(c as never, {
+			orgId: 'o',
+			slotId: 'sl1',
+			currentItem: null,
+			callerId: 'admin'
+		});
+		expect(c.rpc).toHaveBeenCalledWith(
+			'set_slot_item',
+			expect.objectContaining({ p_org: 'o', p_slot: 'sl1', p_current_item: null, p_caller: 'admin' })
+		);
+	});
+
+	it('maps set_slot_item item_not_allowed refusal', async () => {
+		const c = makeClient([{ ok: false, error: 'item_not_allowed' }]);
+		const res = await rpc.setSlotItem(c as never, {
+			orgId: 'o',
+			slotId: 'sl1',
+			currentItem: 'i9',
+			callerId: 'admin'
+		});
+		expect((res as { error: string }).error).toBe('item_not_allowed');
+	});
+
+	it('calls delete_slot with the right params', async () => {
+		const c = makeClient([{ ok: true }]);
+		await rpc.deleteSlot(c as never, {
+			orgId: 'o',
+			slotId: 'sl1',
+			callerId: 'admin'
+		});
+		expect(c.rpc).toHaveBeenCalledWith(
+			'delete_slot',
+			expect.objectContaining({ p_org: 'o', p_slot: 'sl1', p_caller: 'admin' })
+		);
+	});
 });
+

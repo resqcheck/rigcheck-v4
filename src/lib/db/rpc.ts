@@ -268,6 +268,102 @@ export const rpc = {
 		return extract(res as unknown as R);
 	},
 	// ============================================================
+	// Placeholder + slot RPCs (slice 04). All admin-gated: the app
+	// calls them with the service-role client and passes p_caller
+	// = the acting admin's user id.
+	// ============================================================
+	async addPlaceholder(
+		client: SupabaseClient,
+		args: {
+			orgId: string;
+			locationId: string;
+			itemId: string;
+			quantity: number;
+			callerId: string;
+		}
+	): Promise<RpcResult> {
+		const res = await client.rpc('add_placeholder', {
+			p_org: args.orgId,
+			p_location: args.locationId,
+			p_item: args.itemId,
+			p_quantity: args.quantity,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	async deletePlaceholder(
+		client: SupabaseClient,
+		args: { orgId: string; placeholderId: string; callerId: string }
+	): Promise<RpcResult> {
+		const res = await client.rpc('delete_placeholder', {
+			p_org: args.orgId,
+			p_placeholder: args.placeholderId,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	async addSlot(
+		client: SupabaseClient,
+		args: {
+			orgId: string;
+			locationId: string;
+			quantity: number;
+			allowedItemIds: string[];
+			callerId: string;
+		}
+	): Promise<RpcResult> {
+		const res = await client.rpc('add_slot', {
+			p_org: args.orgId,
+			p_location: args.locationId,
+			p_quantity: args.quantity,
+			p_allowed_items: args.allowedItemIds,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	async updateSlot(
+		client: SupabaseClient,
+		args: {
+			orgId: string;
+			slotId: string;
+			quantity: number;
+			allowedItemIds: string[];
+			callerId: string;
+		}
+	): Promise<RpcResult> {
+		const res = await client.rpc('update_slot', {
+			p_org: args.orgId,
+			p_slot: args.slotId,
+			p_quantity: args.quantity,
+			p_allowed_items: args.allowedItemIds,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	async setSlotItem(
+		client: SupabaseClient,
+		args: { orgId: string; slotId: string; currentItem: string | null; callerId: string }
+	): Promise<RpcResult> {
+		const res = await client.rpc('set_slot_item', {
+			p_org: args.orgId,
+			p_slot: args.slotId,
+			p_current_item: args.currentItem,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	async deleteSlot(
+		client: SupabaseClient,
+		args: { orgId: string; slotId: string; callerId: string }
+	): Promise<RpcResult> {
+		const res = await client.rpc('delete_slot', {
+			p_org: args.orgId,
+			p_slot: args.slotId,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	// ============================================================
 	// Stock RPCs (slice 03). add_stock / move_stock / remove_stock
 	// each write their stock_movements row and update stock in one
 	// transaction; lot and expiration travel with a move.

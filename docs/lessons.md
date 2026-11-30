@@ -12,3 +12,7 @@
 - Add-stock dropdown must list the full item catalog, not just items with existing stock rows — new items need a first add.
 - SvelteKit [param].json route fetches need to use the .json suffix in the client fetch URL to match the route path.
 - Playwright selectOption({ label }) fails silently when the option is not the exact full label; use index-based selection from allInnerTexts() instead.
+
+## Slice 04
+- The slot_allowed_items join inside clone_location was ambiguous when multiple slots shared the same expected_quantity at one location. Root cause: the SQL join matched by (location_id, expected_quantity) which is not unique per slot. Fix: loop over source slots in (created_at, id) order and insert the copy row-by-row so allowed items map 1:1 to the new slot id.
+- The Svelte inventory page accidentally got the slice-04 sections duplicated (two copies of the expected-section and add-form blocks) because the Python insert script appended without removing the original. Symptom: Playwright strict-mode violation — locator resolved to 2 elements. Lesson: after a Python text-insert into a Svelte file, grep for the data-testid values to catch duplicates immediately.
