@@ -15,7 +15,15 @@ async function currentAdmin(ctx: { locals: { token?: string } }) {
 	const token = ctx.locals.token;
 	if (!token) redirect(302, '/login');
 	const userClient = userClientFromToken(token!);
-	const { data: rows } = await userClient.from('org_members').select('*').limit(1);
+	// The user's own membership row. An org's admin rows are readable by
+	// every member (RLS read policy), so the role check must look at the
+	// caller's own row, not an arbitrary row from the org.
+	const { data: meUser } = await userClient.auth.getUser();
+	const myUserId = meUser.user?.id;
+	const { data: rows, error: rowsErr } = myUserId
+		? await userClient.from('org_members').select('*').eq('user_id', myUserId)
+		: { data: undefined };
+	if (rowsErr) console.warn('org_members member read failed:', rowsErr.message);
 	const me = (rows?.[0] as OrgMember | undefined) ?? null;
 	if (!me) redirect(302, '/login');
 	if (me.role !== 'admin' || !me.active) redirect(302, '/home');

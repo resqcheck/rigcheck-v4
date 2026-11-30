@@ -71,7 +71,12 @@ test('a non-admin cannot open the users section', async () => {
 	if (!crewRow) throw new Error('crew seed not found in org_members — seedCrewUser failed silently');
 	const { page } = await loginAs(browser, fixture.code, 'crew', 'Smoke123!');
 	await page.waitForURL('/home');
+	// The crew user's role check must look at their own membership row,
+	// not an arbitrary row from the org (RLS lets every member read the
+	// admin rows). /users must bounce back to /home for non-admins.
 	await page.goto('/users');
 	await page.waitForURL('/home');
+	// Prove the crew user sees their own row on /home.
+	await expect(page.locator('body')).toContainText('crew');
 	await browser.close();
 });

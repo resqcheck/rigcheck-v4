@@ -6,9 +6,14 @@ export async function load({ locals }: { locals: { token?: string } }) {
 	if (!locals.token) redirect(302, '/login');
 
 	// The user's own JWT (from the cookie) so RLS limits the membership
-	// rows to their own.
+	// rows to their own. An org's admin rows are readable by every member,
+	// so the active check must look at the caller's own row.
 	const userClient = userClientFromToken(locals.token!);
-	const { data: rows } = await userClient.from('org_members').select('*');
+	const { data: meUser } = await userClient.auth.getUser();
+	const myUserId = meUser.user?.id;
+	const { data: rows } = myUserId
+		? await userClient.from('org_members').select('*').eq('user_id', myUserId)
+		: { data: undefined };
 	const me = (rows?.[0] as OrgMember | undefined) ?? null;
 	if (!me) redirect(302, '/login');
 	if (!me.active) redirect(302, '/login?deactivated=1');

@@ -19,6 +19,12 @@
 		const formEl = (e.target as HTMLSelectElement).closest('form');
 		if (formEl) formEl.requestSubmit();
 	};
+
+	// The agency must keep at least one active admin. Disable deactivation
+	// of the last remaining active admin so the org is never left adminless.
+	const isLastActiveAdmin = $derived(
+		members.filter((m2) => m2.role === 'admin' && m2.active).length <= 1
+	);
 </script>
 
 <div class="mx-auto mt-10 max-w-4xl px-4">
@@ -93,7 +99,7 @@
 						<td class="py-3">
 							<form method="POST" action="?/changeRole">
 								<input type="hidden" name="targetUserId" value={m.user_id} />
-								<select name="newRole" class="rounded border border-zinc-300 px-2 py-1" onchange={onRoleChange} disabled={m.user_id === me.user_id}>
+								<select name="newRole" class="rounded border border-zinc-300 px-2 py-1" onchange={onRoleChange} disabled={m.user_id === me.user_id || (isLastActiveAdmin && m.role === 'admin' && m.active)}>
 									{#each ROLE_OPTIONS as r}
 										<option value={r} selected={r === m.role}>{r}</option>
 									{/each}
@@ -112,10 +118,14 @@
 									<button type="submit" class="text-blue-600 hover:underline">Reset password</button>
 								</form>
 								{#if m.active}
-									<form method="POST" action="?/deactivate" class="inline">
-										<input type="hidden" name="targetUserId" value={m.user_id} />
-										<button type="submit" class="text-red-600 hover:underline">Deactivate</button>
-									</form>
+								{#if isLastActiveAdmin && m.role === 'admin' && m.active}
+									<button type="button" disabled class="text-zinc-400 cursor-not-allowed" title="The agency must keep at least one active admin. Add another admin before deactivating.">Deactivate</button>
+									{:else}
+										<form method="POST" action="?/deactivate" class="inline">
+											<input type="hidden" name="targetUserId" value={m.user_id} />
+											<button type="submit" class="text-red-600 hover:underline">Deactivate</button>
+										</form>
+									{/if}
 								{:else}
 									<form method="POST" action="?/reactivate" class="inline">
 										<input type="hidden" name="targetUserId" value={m.user_id} />

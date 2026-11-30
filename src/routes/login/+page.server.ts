@@ -42,7 +42,14 @@ export const actions = {
 				global: { headers: { Authorization: `Bearer ${data.session.access_token}` } }
 			}
 		);
-		const { data: rows } = await userClient.from("org_members").select("*").limit(1);
+		// The user's own membership row. An org's admin rows are readable by
+		// every member (RLS read policy), so check the caller's own row, not
+		// an arbitrary row from the org.
+		const { data: meUser } = await userClient.auth.getUser();
+		const myUserId = meUser.user?.id;
+		const { data: rows } = myUserId
+			? await userClient.from("org_members").select("*").eq("user_id", myUserId)
+			: { data: [] as never[] };
 		const me = rows?.[0];
 		if (!me) {
 			// No agency is attached to this auth user. Sign out and report
