@@ -17,23 +17,24 @@ loadDotEnv();
 export default defineConfig({
 	testDir: './tests',
 	testMatch: /.*\.e2e\.ts/,
-	timeout: 90_000,
+	timeout: 30_000,
 	fullyParallel: false,
 	workers: 1,
-	reporter: 'list',
+	retries: 0,
+	reporter: 'line',
 	use: {
 		baseURL: 'http://127.0.0.1:4321',
+		trace: 'retain-on-failure',
 		...devices['Desktop Chrome']
 	},
-	webServer: [
-		{
-			// --bypass-lock: vite refuses to start when a previous dev process
-			// left a lock for the same project; we reuse existing servers.
-			command: 'npm run dev -- --port 4321 --host 127.0.0.1 --bypass-lock',
-			url: 'http://127.0.0.1:4321',
-			timeout: 180_000,
-			run: 'on-failure',
-			reuseExistingServer: true
-		}
-	]
+	webServer: {
+		// Fresh production build + preview every run: no stale dev servers,
+		// no on-demand compiling eating into test timeouts.
+		command: 'npm run build && npm run preview -- --port 4321 --strictPort --host 127.0.0.1',
+		url: 'http://127.0.0.1:4321',
+		timeout: 180_000,
+		reuseExistingServer: false,
+		stdout: 'ignore',
+		stderr: 'pipe'
+	}
 });

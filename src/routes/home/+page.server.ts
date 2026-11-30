@@ -56,7 +56,10 @@ export const actions = {
 				sameSite: 'lax',
 				maxAge: result.accessExpiresIn ?? 3600
 			});
+			// The hook read the old token at request start; update it so
+			// load() in this same request uses the fresh one.
+			(locals as { token?: string }).token = result.accessToken;
 		}
-		return fail(200, { flash: { kind: 'ok', message: result.message ?? 'Password changed.' } } as { flash?: Flash });
+		return { flash: { kind: 'ok', message: result.message ?? 'Password changed.' } as Flash };
 	}
 };

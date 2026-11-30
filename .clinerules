@@ -94,3 +94,9 @@
 - The slice must work end to end. Give Tom manual test steps for the browser and stop for his check.
 - Append to docs/lessons.md: what went wrong or took longest, the root cause, and what to do differently from the start.
 - Append to docs/decisions.md and docs/lessons.md in small appends of at most 8 lines, one shell heredoc each, no backticks.
+
+# Running tests
+- Run Playwright with the line reporter and only keep the tail: `npx playwright test --reporter=line 2>&1 | tail -40`
+- Never cat or read test-results/ error-context.md files or page snapshots in full; grep for the specific error instead.
+- Run one failing spec at a time (`npx playwright test path/to/spec.e2e.ts --reporter=line 2>&1 | tail -40`) rather than the whole suite.
+- If the same test times out twice, stop and report instead of retrying.
