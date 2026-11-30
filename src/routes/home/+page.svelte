@@ -25,7 +25,10 @@
 		Signed in as <strong>{me?.display_name}</strong> ({me?.username}) — {me?.role}
 	</p>
 	<nav class="mt-4 flex items-center gap-4 text-sm">
-		<a href="/users" class="text-blue-600 hover:underline">Users</a>
+		<a href="/locations" class="text-blue-600 hover:underline">Locations</a>
+		{#if me.role === 'admin' && me.active}
+			<a href="/users" class="text-blue-600 hover:underline">Users</a>
+		{/if}
 		<button onclick={signOut} class="text-zinc-600 hover:text-zinc-900">Log out</button>
 	</nav>
 </div>
