@@ -6,12 +6,12 @@ tree; only active admins can add, nest (change parent), rename or delete.
 No items, stock, seals, checks, clone or unit/shift labels in this slice.
 
 ## Checklist
-- [ ] Progress file + commit
-- [ ] Migration: locations table (org_id, parent_id self-FK, name, type check,
+- [x] Progress file + commit
+- [x] Migration: locations table (org_id, parent_id self-FK, name, type check,
       sort_order, created_at) + indexes + grants + RLS read policy
-- [ ] Migration: admin-gated write RPCs add/rename/set_parent/delete_location,
+- [x] Migration: admin-gated write RPCs add/rename/set_parent/delete_location,
       p_caller pattern from slice 01; apply with ON_ERROR_STOP
-- [ ] Live smoke test as app role (SET ROLE authenticated + jwt claim):
+- [x] Live smoke test as app role (SET ROLE authenticated + jwt claim):
       RLS read OK, cross-org RLS denial, each write RPC OK + each refusal
 - [ ] rpc.ts: location wrappers (addLocation, renameLocation, setLocationParent,
       deleteLocation)
