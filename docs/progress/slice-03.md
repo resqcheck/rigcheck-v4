@@ -29,9 +29,9 @@ repository ends at 20.
       apply with ON_ERROR_STOP
 - [x] Live smoke test as app role (SET ROLE authenticated + jwt claim):
       RLS read OK, cross-org RLS denial, each RPC ok + each refusal
-- [ ] rpc.ts: item + stock wrappers (addItem, updateItem, deleteItem,
+- [x] rpc.ts: item + stock wrappers (addItem, updateItem, deleteItem,
       addStock, moveStock, removeStock) + rpc.spec.ts tests
-- [ ] actions/items.ts + actions/stock.ts wrappers with error labels
+- [x] actions/items.ts + actions/stock.ts wrappers with error labels
 - [ ] /items page: list + add form (name, category, unit, lot/expiry/
       serialized toggles, serial_number + assigned_name when serialized),
       gated to admins; $derived for all page data
@@ -63,3 +63,4 @@ repository ends at 20.
   the inventory query, never stored.
 
 - 2026-11-30: migrations 20261130181037_items.sql and 20261130181329_stock.sql applied with ON_ERROR_STOP; items/stock RLS verified as app role; all six RPCs smoke-tested (ok paths, every refusal, cross-org, non-admin).
+- 2026-11-30: rpc.ts item + stock wrappers (addItem, updateItem, deleteItem, addStock, moveStock, removeStock) with RpcResult item_id/stock_id/movement_id fields; actions/items.ts + actions/stock.ts with plain-language error labels; vitest specs for both pass.

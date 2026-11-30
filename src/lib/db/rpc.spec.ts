@@ -146,4 +146,98 @@ describe('rpc', () => {
 		});
 		expect((res as { error: string }).error).toBe('duplicate_name');
 	});
+
+	it('calls add_item with the right params', async () => {
+		const c = makeClient([{ ok: true, item_id: 'i1' }]);
+		const res = await rpc.addItem(c as never, {
+			orgId: 'o',
+			name: 'Epinephrine 1 mg',
+			category: 'medication',
+			unit: 'vial',
+			tracksLot: true,
+			tracksExpiration: true,
+			serialized: false,
+			serialNumber: null,
+			assignedName: null,
+			callerId: 'admin'
+		});
+		expect(res.ok).toBe(true);
+		expect(res.item_id).toBe('i1');
+		expect(c.rpc).toHaveBeenCalledWith(
+			'add_item',
+			expect.objectContaining({ p_org: 'o', p_name: 'Epinephrine 1 mg', p_tracks_lot: true, p_serialized: false, p_caller: 'admin' })
+		);
+	});
+
+	it('maps add_item duplicate_item refusal', async () => {
+		const c = makeClient([{ ok: false, error: 'duplicate_item' }]);
+		const res = await rpc.addItem(c as never, {
+			orgId: 'o',
+			name: 'Epinephrine 1 mg',
+			category: null,
+			unit: null,
+			tracksLot: false,
+			tracksExpiration: false,
+			serialized: false,
+			serialNumber: null,
+			assignedName: null,
+			callerId: 'admin'
+		});
+		expect((res as { error: string }).error).toBe('duplicate_item');
+	});
+
+	it('calls add_stock with the right params', async () => {
+		const c = makeClient([{ ok: true, stock_id: 's1', movement_id: 'm1' }]);
+		const res = await rpc.addStock(c as never, {
+			orgId: 'o',
+			itemId: 'i1',
+			locationId: 'loc1',
+			manufacturer: 'Smith',
+			distributor: 'Jones',
+			lot: 'L-99',
+			expiration: '2027-01-01',
+			quantity: 30,
+			callerId: 'admin'
+		});
+		expect(res.ok).toBe(true);
+		expect(res.stock_id).toBe('s1');
+		expect(res.movement_id).toBe('m1');
+		expect(c.rpc).toHaveBeenCalledWith(
+			'add_stock',
+			expect.objectContaining({ p_org: 'o', p_item: 'i1', p_location: 'loc1', p_quantity: 30, p_lot: 'L-99', p_caller: 'admin' })
+		);
+	});
+
+	it('calls move_stock with lot and expiration traveling with the move', async () => {
+		const c = makeClient([{ ok: true }]);
+		await rpc.moveStock(c as never, {
+			orgId: 'o',
+			itemId: 'i1',
+			fromLocationId: 'loc1',
+			toLocationId: 'loc2',
+			quantity: 2,
+			lot: 'L-99',
+			expiration: '2027-01-01',
+			callerId: 'admin'
+		});
+		expect(c.rpc).toHaveBeenCalledWith(
+			'move_stock',
+			expect.objectContaining({ p_from: 'loc1', p_to: 'loc2', p_quantity: 2, p_lot: 'L-99', p_expiration: '2027-01-01' })
+		);
+	});
+
+	it('maps remove_stock insufficient_stock refusal', async () => {
+		const c = makeClient([{ ok: false, error: 'insufficient_stock' }]);
+		const res = await rpc.removeStock(c as never, {
+			orgId: 'o',
+			itemId: 'i1',
+			locationId: 'loc1',
+			quantity: 99,
+			reason: 'expired',
+			lot: 'L-99',
+			expiration: '2027-01-01',
+			callerId: 'admin'
+		});
+		expect((res as { error: string }).error).toBe('insufficient_stock');
+	});
 });
