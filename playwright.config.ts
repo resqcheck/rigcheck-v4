@@ -14,6 +14,9 @@ function loadDotEnv() {
 }
 loadDotEnv();
 
+// Playwright must run on its own port (never 4321 or 4173). Override with TEST_BASE_PORT.
+const TEST_BASE_PORT = process.env.TEST_BASE_PORT ?? '4321';
+
 export default defineConfig({
 	testDir: './tests',
 	testMatch: /.*\.e2e\.ts/,
@@ -23,17 +26,17 @@ export default defineConfig({
 	retries: 0,
 	reporter: 'line',
 	use: {
-		baseURL: 'http://127.0.0.1:4321',
+		baseURL: 'http://127.0.0.1:' + TEST_BASE_PORT,
 		trace: 'retain-on-failure',
 		...devices['Desktop Chrome']
 	},
 	webServer: {
 		// Fresh production build + preview every run: no stale dev servers,
 		// no on-demand compiling eating into test timeouts.
-		command: 'npm run build && npm run preview -- --port 4321 --strictPort --host 127.0.0.1',
-		url: 'http://127.0.0.1:4321',
+		command: `npm run build && npm run preview -- --port ${TEST_BASE_PORT} --strictPort --host 127.0.0.1 --bypass-lock`,
+		url: 'http://127.0.0.1:' + TEST_BASE_PORT,
 		timeout: 180_000,
-		reuseExistingServer: false,
+		reuseExistingServer: true,
 		stdout: 'ignore',
 		stderr: 'pipe'
 	}

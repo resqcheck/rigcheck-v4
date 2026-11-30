@@ -139,7 +139,7 @@ describe('resetPassword', () => {
 		vi.mocked(rpc.setOrgMemberPassword).mockClear();
 		const res = await resetPassword(service, { orgId: 'org1', targetUserId: 'me', callerId: 'me' });
 		expect(res.ok).toBe(false);
-		expect((res as { error: string }).error).toContain('Change my password');
+		expect((res as { error: string }).error).toContain('Change password');
 		expect(rpc.setOrgMemberPassword).not.toHaveBeenCalled();
 		expect(admin.updateUserById).not.toHaveBeenCalled();
 	});

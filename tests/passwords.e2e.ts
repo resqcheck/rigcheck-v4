@@ -5,15 +5,14 @@ function rowFor(page: Page, username: string) {
 	return page.locator('tr', { hasText: username });
 }
 
-// Sign a seeded crew user in with a password the admin set, in a fresh
-// context, proving the admin API write landed.
+// Sign a user in with a password set by the admin, in a fresh context,
+// proving the auth write landed. Proves the sign-in works; lands on /home.
 async function signInAs(browser: Browser, fixture: ReturnType<typeof makeFixture>, username: string, password: string) {
 	const { page } = await loginAs(browser, fixture.code, username, password);
 	await page.waitForURL('/home');
-	await expect(page.getByText('Change my password')).toBeVisible();
 }
 
-test('admin cannot reset their own password from the users page; Change my password works end to end', async () => {
+test('admin cannot reset their own password; own row links to My account which works end to end', async () => {
 	const browser = await launchBrowser();
 	const fixture = makeFixture();
 	const context = await signupAgency(browser, fixture);
@@ -21,23 +20,24 @@ test('admin cannot reset their own password from the users page; Change my passw
 	await page.goto('/users');
 
 	// The admin reset is NOT offered on the caller's own row; instead the
-	// self-change flow is.
+	// self-change link points at /account.
 	const ownRow = rowFor(page, fixture.admin.username);
 	await expect(ownRow).toBeVisible();
 	await expect(ownRow.getByRole('button', { name: 'Reset password' })).toHaveCount(0);
-	const ownChange = ownRow.getByRole('button', { name: 'Change my password' });
+	const ownChange = ownRow.getByRole('link', { name: 'Change my password' });
 	await expect(ownChange).toBeVisible();
+	await expect(ownChange).toHaveAttribute('href', '/account');
 
 	// The "Reset a password" section must not offer the caller as target.
 	const resetSection = page.locator('section', { has: page.locator('h2', { hasText: 'Reset a password' }) });
 	const options = await resetSection.locator('select[name="targetUserId"] option').allInnerTexts();
 	expect(options).not.toContain(fixture.admin.username);
 
-	// Open the inline self-change form under the own row; the form is
-	// collapsed by default.
-	const selfForm = page.locator('form[action*="changeOwn"]');
-	await expect(selfForm).toBeHidden();
+	// Follow the link to the My account page; the change form is always
+	// visible there.
 	await ownChange.click();
+	await page.waitForURL('/account');
+	const selfForm = page.locator('form[action*="changePassword"]');
 	await expect(selfForm).toBeVisible();
 
 	// Wrong current password is refused server-side, data unchanged.
@@ -48,7 +48,7 @@ test('admin cannot reset their own password from the users page; Change my passw
 	await page.waitForLoadState('networkidle');
 	await expect(page.getByText('Current password is incorrect.')).toBeVisible();
 
-	// The successful change keeps the admin signed in on /users and the
+	// The successful change keeps the admin signed in on /account and the
 	// new password signs in on a fresh context.
 	await selfForm.locator('input[name="currentPassword"]').fill(fixture.admin.password);
 	await selfForm.locator('input[name="newPassword"]').fill('AdminNew-77');
@@ -56,7 +56,7 @@ test('admin cannot reset their own password from the users page; Change my passw
 	await selfForm.locator('button[type="submit"]').click();
 	await page.waitForLoadState('networkidle');
 	await expect(page.getByText('Password changed.')).toBeVisible();
-	await expect(page).toHaveURL(/\/users/);
+	await expect(page).toHaveURL(/\/account/);
 	await signInAs(browser, fixture, fixture.admin.username, 'AdminNew-77');
 	await browser.close();
 });
@@ -129,7 +129,7 @@ test('Generate button fills the reset form password field with a readable value'
 	await browser.close();
 });
 
-test('a user can change their own password from the home page and stays signed in', async () => {
+test('a user can change their own password on /account and stays signed in', async () => {
 	const browser = await launchBrowser();
 	const fixture = makeFixture();
 	await signupAgency(browser, fixture);
@@ -138,12 +138,15 @@ test('a user can change their own password from the home page and stays signed i
 	// Log in as the seeded crew user in a fresh context.
 	const { page } = await loginAs(browser, fixture.code, 'medic', 'Smoke123!');
 	await page.waitForURL('/home');
-	await expect(page.getByRole('button', { name: 'Change my password' })).toBeVisible();
 
-	// The change form is collapsed by default; expand it first.
+	// The home page has no password fields anymore; the "My account" link
+	// is in the header of every signed-in page.
+	await expect(page.locator('input[type="password"]')).toHaveCount(0);
+	await expect(page.getByRole('link', { name: 'My account' })).toBeVisible();
+
+	// The change form on /account is always visible (no toggle needed).
+	await page.goto('/account');
 	const form = page.locator('form[action*="changePassword"]');
-	await expect(form).toBeHidden();
-	await page.getByRole('button', { name: 'Change my password' }).click();
 	await expect(form).toBeVisible();
 
 	// Wrong current password is refused server-side, data unchanged.
@@ -162,7 +165,7 @@ test('a user can change their own password from the home page and stays signed i
 	await page.waitForLoadState('networkidle');
 	await expect(page.getByText('New password and confirmation do not match.')).toBeVisible();
 
-	// The successful change keeps the user on /home (no redirect to
+	// The successful change keeps the user on /account (no redirect to
 	// login) and the new password works on the next sign-in.
 	await form.locator('input[name="currentPassword"]').fill('Smoke123!');
 	await form.locator('input[name="newPassword"]').fill('NewPw-456');
@@ -170,7 +173,7 @@ test('a user can change their own password from the home page and stays signed i
 	await form.locator('button[type="submit"]').click();
 	await page.waitForLoadState('networkidle');
 	await expect(page.getByText('Password changed.')).toBeVisible();
-	await expect(page).toHaveURL(/\/home/);
+	await expect(page).toHaveURL(/\/account/);
 
 	// The old password no longer signs in; the new one does.
 	await signInAs(browser, fixture, 'medic', 'NewPw-456');

@@ -18,6 +18,7 @@
 		<a href="/home" class="font-semibold text-zinc-900">rigcheck</a>
 		<nav class="flex items-center gap-4 text-zinc-600">
 			<a href="/home">Home</a>
+			<a href="/account">My account</a>
 			{#if me.role === 'admin' && me.active}
 				<a href="/users">Users</a>
 			{/if}

@@ -1,9 +1,6 @@
-import { fail, redirect } from '@sveltejs/kit';
+import { redirect } from '@sveltejs/kit';
 import { userClientFromToken } from '#lib/cookie';
-import { getSupabaseService, type OrgMember, authEmail } from '#lib/db/supabase';
-import { changeOwnPassword } from '#lib/actions/users';
-
-type Flash = { kind: 'ok' | 'error'; message: string };
+import { getSupabaseService, type OrgMember } from '#lib/db/supabase';
 
 export async function load({ locals }: { locals: { token?: string } }) {
 	if (!locals.token) redirect(302, '/login');
@@ -29,37 +26,3 @@ export async function load({ locals }: { locals: { token?: string } }) {
 
 	return { org, me };
 }
-
-export const actions = {
-	changePassword: async ({ request, locals, cookies }) => {
-		if (!locals.token) redirect(302, '/login');
-		const userClient = userClientFromToken(locals.token!);
-		const { data: meUser } = await userClient.auth.getUser();
-		const username = String(meUser.user?.user_metadata?.username ?? '');
-		const code = String(meUser.user?.user_metadata?.agency_code ?? '');
-		const form = await request.formData();
-		const result = await changeOwnPassword(userClient, {
-			currentPassword: String(form.get('currentPassword') ?? ''),
-			newPassword: String(form.get('newPassword') ?? ''),
-			confirm: String(form.get('confirm') ?? ''),
-			email: authEmail(username, code)
-		});
-		if (!result.ok) {
-			return fail(400, { flash: { kind: 'error', message: result.error } } as { flash?: Flash });
-		}
-		// Supabase invalidates the old JWT when the password changes, so
-		// refresh the cookie with the fresh access token before re-rendering.
-		if (result.accessToken) {
-			cookies.set('sb-access-token', result.accessToken, {
-				path: '/',
-				httpOnly: true,
-				sameSite: 'lax',
-				maxAge: result.accessExpiresIn ?? 3600
-			});
-			// The hook read the old token at request start; update it so
-			// load() in this same request uses the fresh one.
-			(locals as { token?: string }).token = result.accessToken;
-		}
-		return { flash: { kind: 'ok', message: result.message ?? 'Password changed.' } as Flash };
-	}
-};

@@ -180,9 +180,9 @@ export async function resetPassword(
 	args: { orgId: string; targetUserId: string; callerId: string; newPassword?: string }
 ): Promise<UserActionResult> {
 	// Admins reset other users' passwords, never their own — self-resets go
-	// through the "Change my password" form on /home instead.
+	// through the "Change password" section on /account instead.
 	if (args.targetUserId === args.callerId) {
-		return { ok: false, error: 'You cannot reset your own password. Use "Change my password" on the home page instead.' };
+		return { ok: false, error: 'You cannot reset your own password. Use "Change password" on the My account page instead.' };
 	}
 	const temporaryPassword = args.newPassword && args.newPassword.length > 0 ? args.newPassword : generateShortReadablePassword();
 	const gate = await rpc.setOrgMemberPassword(service, {
