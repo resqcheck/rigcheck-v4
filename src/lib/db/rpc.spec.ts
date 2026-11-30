@@ -1,0 +1,75 @@
+import { describe, it, expect, vi } from 'vitest';
+import { rpc } from '#lib/db/rpc';
+
+type MockClient = {
+	rpc: (fn: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+};
+
+function makeClient(rows: unknown[] = [], error?: unknown): MockClient {
+	return {
+		rpc: vi.fn().mockResolvedValue(error ? { data: null, error } : { data: rows, error: null })
+	};
+}
+
+describe('rpc', () => {
+	it('extracts a successful status object', async () => {
+		const c = makeClient([{ ok: true, org_id: 'o1', member_id: 'm1' }]);
+		const res = await rpc.createAgencyUser(c as never, {
+			code: 'fda',
+			name: 'FDA',
+			username: 'chuck',
+			displayName: 'Chuck',
+			userId: 'u1'
+		});
+		expect(res.ok).toBe(true);
+		expect(res.org_id).toBe('o1');
+		expect(c.rpc).toHaveBeenCalledWith(
+			'create_agency_user',
+			expect.objectContaining({ p_user_id: 'u1', p_code: 'fda' })
+		);
+	});
+
+	it('maps a failed status object to an error code', async () => {
+		const c = makeClient([{ ok: false, error: 'agency_code_taken' }]);
+		const res = await rpc.createAgencyUser(c as never, {
+			code: 'fda',
+			name: 'FDA',
+			username: 'chuck',
+			displayName: 'Chuck',
+			userId: 'u1'
+		});
+		expect(res.ok).toBe(false);
+		expect((res as { error: string }).error).toBe('agency_code_taken');
+	});
+
+	it('passes p_caller to add_org_member', async () => {
+		const c = makeClient([{ ok: true, member_id: 'm' }]);
+		await rpc.addOrgMember(c as never, {
+			orgId: 'o',
+			userId: 'u',
+			username: 'x',
+			displayName: 'X',
+			role: 'crew',
+			callerId: 'admin'
+		});
+		expect(c.rpc).toHaveBeenCalledWith(
+			'add_org_member',
+			expect.objectContaining({ p_caller: 'admin', p_org: 'o' })
+		);
+	});
+
+	it('maps set_org_member_active errors through', async () => {
+		const c = makeClient([{ ok: false, error: 'last_admin_lockout' }]);
+		const res = await rpc.setOrgMemberActive(c as never, {
+			orgId: 'o',
+			targetUserId: 't',
+			active: false,
+			callerId: 'me'
+		});
+		expect((res as { error: string }).error).toBe('last_admin_lockout');
+		expect(c.rpc).toHaveBeenCalledWith(
+			'set_org_member_active',
+			expect.objectContaining({ p_active: false, p_caller: 'me' })
+		);
+	});
+});
