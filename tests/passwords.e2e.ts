@@ -26,7 +26,7 @@ test('cannot reset the logged-in admin own password from the users page', async 
 	await expect(ownRow).toBeVisible();
 	const ownReset = ownRow.locator('button', { hasText: 'Reset password' });
 	await expect(ownReset).toBeDisabled();
-	await expect(ownReset).toHaveAttribute('title', (v) => v!.includes('Change my password'));
+	await expect(ownReset).toHaveAttribute('title', /Change my password/);
 
 	// The "Reset a password" section must not offer the caller as target.
 	const resetSection = page.locator('section', { has: page.locator('h2', { hasText: 'Reset a password' }) });

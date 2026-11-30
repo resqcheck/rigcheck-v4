@@ -54,10 +54,8 @@
 
 	{#if tempPassword && !dismissed}
 		<div class="mt-4 rounded border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">
-			<div class="flex items-center justify-between gap-2">
-				<strong>New password</strong>
-				<button type="button" class="text-xs underline" onclick={() => { dismissed = true; }}>Dismiss</button>
-			</div>
+			<strong>New password</strong>
+			<button type="button" class="float-right text-xs underline" onclick={() => { dismissed = true; }}>Dismiss</button>
 			<div class="mt-2 flex items-center gap-2 rounded bg-white p-2">
 				<code class="font-mono">{tempPassword}</code>
 				<button

@@ -187,8 +187,24 @@ describe('changeOwnPassword', () => {
 		return { client, signInWithPassword, setSession, updateUser };
 	}
 
-	it('changes the password and keeps the caller signed in', async () => {
-		const { client, setSession, updateUser } = mockUserClient();
+	it('changes the password and surfaces the fresh session token for cookie refresh', async () => {
+		const { client, signInWithPassword, updateUser } = mockUserClient();
+		// The first sign-in verifies the current password; the second (after
+		// the update) signs in with the new password because GoTrue kills
+		// all sessions on a password change, so the first token is already
+		// dead. The surfaced token must be the second one.
+		signInWithPassword.mockImplementation((args: { password: string }) =>
+			Promise.resolve({
+				error: null,
+				data: {
+					session: {
+						access_token: args.password === 'brand-new' ? 'tok-new' : 'tok',
+						refresh_token: args.password === 'brand-new' ? 'ref-new' : 'ref',
+						expires_in: 3600
+					}
+				}
+			})
+		);
 		const res = await changeOwnPassword(client, {
 			currentPassword: 'old',
 			newPassword: 'brand-new',
@@ -196,8 +212,12 @@ describe('changeOwnPassword', () => {
 			email: 'admin@smk.rigcheck.local'
 		});
 		expect(res.ok).toBe(true);
-		expect(setSession).toHaveBeenCalledWith({ access_token: 'tok', refresh_token: 'ref' });
+		// The fresh access token is surfaced so the action can refresh the
+		// stored token — GoTrue kills all sessions on a password change, so
+		// the token from the first sign-in is already dead.
+		if (res.ok) expect(res.accessToken).toBe('tok-new');
 		expect(updateUser).toHaveBeenCalledWith({ password: 'brand-new' });
+		expect(signInWithPassword).toHaveBeenCalledTimes(2);
 	});
 
 	it('rejects a wrong current password without touching the account', async () => {

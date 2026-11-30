@@ -31,7 +31,7 @@ export async function load({ locals }: { locals: { token?: string } }) {
 }
 
 export const actions = {
-	changePassword: async ({ request, locals }) => {
+	changePassword: async ({ request, locals, cookies }) => {
 		if (!locals.token) redirect(302, '/login');
 		const userClient = userClientFromToken(locals.token!);
 		const { data: meUser } = await userClient.auth.getUser();
@@ -47,9 +47,16 @@ export const actions = {
 		if (!result.ok) {
 			return fail(400, { flash: { kind: 'error', message: result.error } } as { flash?: Flash });
 		}
-		// 200 re-renders the page with the flash instead of a 303; the
-		// session refresh inside changeOwnPassword keeps the admin signed
-		// in (the cookie token is still valid after a password update).
+		// Supabase invalidates the old JWT when the password changes, so
+		// refresh the cookie with the fresh access token before re-rendering.
+		if (result.accessToken) {
+			cookies.set('sb-access-token', result.accessToken, {
+				path: '/',
+				httpOnly: true,
+				sameSite: 'lax',
+				maxAge: result.accessExpiresIn ?? 3600
+			});
+		}
 		return fail(200, { flash: { kind: 'ok', message: result.message ?? 'Password changed.' } } as { flash?: Flash });
 	}
 };

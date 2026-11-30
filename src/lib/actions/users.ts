@@ -4,7 +4,7 @@ import { rpc, type RpcResult } from '#lib/db/rpc';
 import { USERNAME_RE, ROLE_OPTIONS, PASSWORD_MIN, type Role } from '#lib/auth-helpers';
 
 export type UserActionResult =
-	| { ok: true; message?: string; temporaryPassword?: string }
+	| { ok: true; message?: string; temporaryPassword?: string; accessToken?: string; accessExpiresIn?: number }
 	| { ok: false; error: string };
 
 // RPCs run under service_role (the only role with DML on org_members).
@@ -52,17 +52,27 @@ export async function changeOwnPassword(
 	if (signInError || !signIn.session) {
 		return { ok: false, error: 'Current password is incorrect.' };
 	}
-	// Switch to the fresh session so the new JWT is what the session
-	// continues to use after the password change.
-	await userClient.auth.setSession({
-		access_token: signIn.session.access_token,
-		refresh_token: signIn.session.refresh_token
-	});
 	const { error } = await userClient.auth.updateUser({ password: args.newPassword });
 	if (error) {
 		return { ok: false, error: `Could not change password (${error.message}).` };
 	}
-	return { ok: true, message: 'Password changed.' };
+	// GoTrue invalidates all of the user's sessions when the password
+	// changes, so the token we just signed in with is already dead.
+	// Sign in again with the NEW password to get a fresh, valid JWT
+	// for the caller's stored session (e.g. the sb-access-token cookie).
+	const { data: newSignIn, error: newSignInError } = await userClient.auth.signInWithPassword({
+		email: args.email,
+		password: args.newPassword
+	});
+	if (newSignInError || !newSignIn.session) {
+		return { ok: false, error: 'Password changed, but the sign-in refresh failed. Sign in again.' };
+	}
+	return {
+		ok: true,
+		message: 'Password changed.',
+		accessToken: newSignIn.session.access_token,
+		accessExpiresIn: newSignIn.session.expires_in
+	};
 }
 
 // Short readable password: 3 lowercase words joined by dashes plus 2 digits,
