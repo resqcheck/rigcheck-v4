@@ -45,7 +45,7 @@ repository ends at 20.
       users, locations, login pages (use $derived)
 - [x] Playwright e2e: items CRUD, stock add/move/remove, inventory page
       filters + colors, movement history; epi routine test
-- [ ] Commit gate: svelte-check 0 errors + 0 state_referenced_locally
+- [x] Commit gate: svelte-check 0 errors + 0 state_referenced_locally
       warnings, full vitest + Playwright suites
 - [ ] docs/decisions.md + docs/lessons.md appends (<=8 lines each),
       manual browser steps; stop for Tom's check
