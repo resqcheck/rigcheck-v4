@@ -33,9 +33,13 @@ export default defineConfig({
 			},
 			// Local dev/preview: adapter-node. For a deployment target, swap
 			// the adapter (e.g. adapter-auto for the host's platform).
-			adapter: adapter()
+			adapter: adapter(),
+			// Form posts arrive via Caddy (HTTPS) at preview.lab.fordt.dev.
+			csrf: { trustedOrigins: ['https://preview.lab.fordt.dev'] }
 		})
 	],
+	preview: { allowedHosts: ['preview.lab.fordt.dev'] },
+	server: { allowedHosts: ['preview.lab.fordt.dev'] },
 	test: {
 		expect: { requireAssertions: true },
 		projects: [
