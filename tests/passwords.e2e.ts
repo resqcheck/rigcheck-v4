@@ -13,31 +13,51 @@ async function signInAs(browser: Browser, fixture: ReturnType<typeof makeFixture
 	await expect(page.getByText('Change my password')).toBeVisible();
 }
 
-test('cannot reset the logged-in admin own password from the users page', async () => {
+test('admin cannot reset their own password from the users page; Change my password works end to end', async () => {
 	const browser = await launchBrowser();
 	const fixture = makeFixture();
 	const context = await signupAgency(browser, fixture);
 	const page = context.pages().find((p) => p.url().includes('/home'))!;
 	await page.goto('/users');
 
-	// The per-row reset link on the caller's own row is disabled and
-	// points at the home page form.
+	// The admin reset is NOT offered on the caller's own row; instead the
+	// self-change flow is.
 	const ownRow = rowFor(page, fixture.admin.username);
 	await expect(ownRow).toBeVisible();
-	const ownReset = ownRow.locator('button', { hasText: 'Reset password' });
-	await expect(ownReset).toBeDisabled();
-	await expect(ownReset).toHaveAttribute('title', /Change my password/);
+	await expect(ownRow.getByRole('button', { name: 'Reset password' })).toHaveCount(0);
+	const ownChange = ownRow.getByRole('button', { name: 'Change my password' });
+	await expect(ownChange).toBeVisible();
 
 	// The "Reset a password" section must not offer the caller as target.
 	const resetSection = page.locator('section', { has: page.locator('h2', { hasText: 'Reset a password' }) });
 	const options = await resetSection.locator('select[name="targetUserId"] option').allInnerTexts();
 	expect(options).not.toContain(fixture.admin.username);
 
-	// Server guard: a forged per-row POST of the caller's own id is
-	// refused with the message pointing at the home page.
-	await ownRow.locator('form[action*="rowResetPassword"]').evaluate((f) => f.submit());
+	// Open the inline self-change form under the own row; the form is
+	// collapsed by default.
+	const selfForm = page.locator('form[action*="changeOwn"]');
+	await expect(selfForm).toBeHidden();
+	await ownChange.click();
+	await expect(selfForm).toBeVisible();
+
+	// Wrong current password is refused server-side, data unchanged.
+	await selfForm.locator('input[name="currentPassword"]').fill('Nope123!');
+	await selfForm.locator('input[name="newPassword"]').fill('AdminNew-77');
+	await selfForm.locator('input[name="confirm"]').fill('AdminNew-77');
+	await selfForm.locator('button[type="submit"]').click();
 	await page.waitForLoadState('networkidle');
-	await expect(page.getByText(/You cannot reset your own password/)).toBeVisible();
+	await expect(page.getByText('Current password is incorrect.')).toBeVisible();
+
+	// The successful change keeps the admin signed in on /users and the
+	// new password signs in on a fresh context.
+	await selfForm.locator('input[name="currentPassword"]').fill(fixture.admin.password);
+	await selfForm.locator('input[name="newPassword"]').fill('AdminNew-77');
+	await selfForm.locator('input[name="confirm"]').fill('AdminNew-77');
+	await selfForm.locator('button[type="submit"]').click();
+	await page.waitForLoadState('networkidle');
+	await expect(page.getByText('Password changed.')).toBeVisible();
+	await expect(page).toHaveURL(/\/users/);
+	await signInAs(browser, fixture, fixture.admin.username, 'AdminNew-77');
 	await browser.close();
 });
 
@@ -118,9 +138,14 @@ test('a user can change their own password from the home page and stays signed i
 	// Log in as the seeded crew user in a fresh context.
 	const { page } = await loginAs(browser, fixture.code, 'medic', 'Smoke123!');
 	await page.waitForURL('/home');
-	await expect(page.getByText('Change my password')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Change my password' })).toBeVisible();
 
+	// The change form is collapsed by default; expand it first.
 	const form = page.locator('form[action*="changePassword"]');
+	await expect(form).toBeHidden();
+	await page.getByRole('button', { name: 'Change my password' }).click();
+	await expect(form).toBeVisible();
+
 	// Wrong current password is refused server-side, data unchanged.
 	await form.locator('input[name="currentPassword"]').fill('Nope123!');
 	await form.locator('input[name="newPassword"]').fill('NewPw-456');

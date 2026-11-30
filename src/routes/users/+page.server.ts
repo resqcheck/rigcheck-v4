@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { userClientFromToken } from '#lib/cookie';
-import { getSupabaseService, type OrgMember, type Org } from '#lib/db/supabase';
-import { createUser, changeRole, resetPassword, setMemberActive } from '#lib/actions/users';
+import { getSupabaseService, type OrgMember, type Org, authEmail } from '#lib/db/supabase';
+import { createUser, changeRole, resetPassword, setMemberActive, changeOwnPassword } from '#lib/actions/users';
 import { ROLE_OPTIONS, type Role } from '#lib/auth-helpers';
 
 type Flash = { kind: 'ok' | 'error'; message: string; temporaryPassword?: string };
@@ -93,6 +93,40 @@ export const actions = {
 		});
 		if (!result.ok) return fail(400, { flash: { kind: 'error', message: result.error } } as { flash?: Flash });
 		redirect(303, '/users?tempPassword=' + encodeURIComponent(result.temporaryPassword ?? ''));
+	},
+
+	// Self password change on the admin's own row. Same server logic and
+	// same cookie + locals.token refresh as the home page changePassword
+	// action so the admin stays signed in (GoTrue kills the old JWT when
+	// the password changes).
+	changeOwn: async ({ request, locals, cookies }) => {
+		const { me } = await currentAdmin({ locals });
+		const userClient = userClientFromToken(locals.token!);
+		const { data: meUser } = await userClient.auth.getUser();
+		const username = String(meUser.user?.user_metadata?.username ?? '');
+		const code = String(meUser.user?.user_metadata?.agency_code ?? '');
+		const form = await request.formData();
+		const result = await changeOwnPassword(userClient, {
+			currentPassword: String(form.get('currentPassword') ?? ''),
+			newPassword: String(form.get('newPassword') ?? ''),
+			confirm: String(form.get('confirm') ?? ''),
+			email: authEmail(username, code)
+		});
+		if (!result.ok) return fail(400, { flash: { kind: 'error', message: result.error } } as { flash?: Flash });
+		// Supabase invalidates the old JWT when the password changes, so
+		// refresh the cookie with the fresh access token before re-rendering.
+		if (result.accessToken) {
+			cookies.set('sb-access-token', result.accessToken, {
+				path: '/',
+				httpOnly: true,
+				sameSite: 'lax',
+				maxAge: result.accessExpiresIn ?? 3600
+			});
+			// The hook read the old token at request start; update it so
+			// load() in this same request uses the fresh one.
+			(locals as { token?: string }).token = result.accessToken;
+		}
+		return { flash: { kind: 'ok', message: result.message ?? 'Password changed.' } as Flash };
 	},
 
 	// Per-row "Reset password" link in the members table. No optional

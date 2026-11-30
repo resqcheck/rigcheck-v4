@@ -6,6 +6,9 @@
 	let { form, data }: PageProps = $props();
 	// The reset box stays on screen until the admin dismisses it (or navigates).
 	let dismissed = $state(false);
+	// The self password-change form under the admin's own row. Collapsed
+	// by default; stays open on an error flash, collapses after success.
+	let selfChangeOpen = $state(false);
 	// "Generate" fills the optional password field with a short readable
 	// value, e.g. maple-river-stone-42. Left empty = server generates one.
 	const generatePw = async () => {
@@ -167,17 +170,23 @@
 						</td>
 						<td class="py-3 text-right">
 							<div class="space-x-3">
-								<form method="POST" action="?/rowResetPassword" class="inline">
-									<input type="hidden" name="targetUserId" value={m.user_id} />
+								{#if m.user_id === me.user_id}
+									<!-- Self change: the admin's own row uses the
+										changeOwnPassword flow, never the admin reset. -->
 									<button
-										type="submit"
-										disabled={m.user_id === me.user_id}
-										class={m.user_id === me.user_id ? 'text-zinc-400 cursor-not-allowed' : 'text-blue-600 hover:underline'}
-										title={m.user_id === me.user_id ? 'Use Change my password on the home page instead.' : undefined}
-									>
-										Reset password
-									</button>
-								</form>
+										type="button"
+										class="text-blue-600 hover:underline"
+										aria-expanded={selfChangeOpen}
+										onclick={() => { selfChangeOpen = !selfChangeOpen; }}
+										>
+											Change my password
+										</button>
+										{:else}
+										<form method="POST" action="?/rowResetPassword" class="inline">
+											<input type="hidden" name="targetUserId" value={m.user_id} />
+											<button type="submit" class="text-blue-600 hover:underline">Reset password</button>
+										</form>
+										{/if}
 								{#if m.active}
 								{#if isLastActiveAdmin && m.role === 'admin' && m.active}
 									<button type="button" disabled class="text-zinc-400 cursor-not-allowed" title="The agency must keep at least one active admin. Add another admin before deactivating.">Deactivate</button>
@@ -195,7 +204,33 @@
 								{/if}
 							</div>
 					</td>
-				</tr>
+								</tr>
+								{#if m.user_id === me.user_id}
+									<tr class="border-b border-zinc-100 bg-zinc-50">
+										<td class="py-3" colspan="4">
+											{#if selfChangeOpen || (flash && flash.kind === 'error')}
+												<form method="POST" action="?/changeOwn" class="mt-2 grid max-w-xl gap-3 text-sm">
+													<label class="block">
+														<span class="text-zinc-600">Current password</span>
+														<input name="currentPassword" type="password" required autocomplete="current-password" class="mt-1 w-full rounded border border-zinc-300 px-3 py-2" />
+													</label>
+													<label class="block">
+														<span class="text-zinc-600">New password</span>
+														<input name="newPassword" type="password" required minlength="6" autocomplete="new-password" class="mt-1 w-full rounded border border-zinc-300 px-3 py-2" />
+													</label>
+													<label class="block">
+														<span class="text-zinc-600">Confirm new password</span>
+														<input name="confirm" type="password" required minlength="6" autocomplete="new-password" class="mt-1 w-full rounded border border-zinc-300 px-3 py-2" />
+													</label>
+													<div class="flex gap-3 self-start">
+														<button type="submit" class="rounded bg-zinc-900 px-4 py-2 font-medium text-white">Save</button>
+														<button type="button" class="rounded border border-zinc-300 px-4 py-2 text-zinc-600" onclick={() => { selfChangeOpen = false; }}>Cancel</button>
+													</div>
+												</form>
+												{/if}
+											</td>
+										</tr>
+										{/if}
 			{/each}
 		</tbody>
 		</table>
