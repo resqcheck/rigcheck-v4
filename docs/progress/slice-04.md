@@ -27,12 +27,12 @@ guarded while placeholders or slots reference the item.
 - [x] Live smoke test as app role (SET ROLE authenticated + jwt claim): RLS read ok; every RPC ok path + every refusal; clone copy verified (1 ph, 2 slots, 3 allowed items)
 - [x] rpc.ts: placeholder + slot wrappers + rpc.spec.ts tests
 - [x] actions/placeholders.ts wrappers with error labels (+ spec test)
-- [ ] /inventory: placeholders + slots sections per location ("expected"
+- [x] /inventory: placeholders + slots sections per location ("expected"
       labels), admin forms (add placeholder, add slot with multi-select
       allowed items, set/clear current item, deletes); $derived only
-- [ ] Playwright e2e tests: CRUD, RLS/permission cases, clone copies
+- [x] Playwright e2e tests: CRUD, RLS/permission cases, clone copies
       placeholders + slots
-- [ ] Commit gate: svelte-check 0 errors, full vitest + Playwright suites
+- [x] Commit gate: svelte-check 0 errors, full vitest + Playwright suites
 - [ ] docs/decisions.md + docs/lessons.md appends; manual browser steps;
       stop for Tom's check
 
