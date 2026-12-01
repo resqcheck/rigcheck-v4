@@ -15,3 +15,13 @@
 - 2026-12-01: Placeholder and slot writes go through 6 admin-gated SECURITY DEFINER RPCs (add_placeholder, delete_placeholder, add_slot, update_slot, set_slot_item, delete_slot) that return status objects instead of raising. DML on the three new tables is revoked from anon, authenticated and service_role at the GRANT level. Reason: the spec explicitly requires admin-only edits via RPCs with status objects, matching the pattern from slices 01-03.
 - 2026-12-01: clone_location copies placeholders and slots alongside the location subtree; slot current_item is cleared on the copy because it pointed at the source's context. Reason: a copy of a location layout should not assert that a specific item is currently in the new location; the admin sets it by hand after cloning.
 - 2026-12-01: delete_item is now guarded by placeholder_in_use and slot_in_use checks in addition to has_stock. Reason: deleting an item that appears in a placeholder or slot allowed list would orphan those rows; the RPC refuses before the delete, consistent with the existing has_stock guard.
+
+## 2026-11-30 slice 05 — containers and seals
+- locations gains a sealable boolean flag; add_location accepts p_sealable (default false).
+- clone_location now copies the sealable flag; seal numbers and needs_restock are never copied.
+- set_location_parent writes a location_moves row when the moved location is sealable.
+- location_seals is append-only: event_type is 'seal' or 'break'; no UPDATE/DELETE grants.
+- seal_status_view (security_invoker) derives current status from the latest event per location.
+- break_seal sets needs_restock=true; seal_location clears it. Resealing is just another seal event.
+- Seal/break/sealable toggle are admin-gated RPCs returning status objects (same pattern as slices 01-04).
+- 2026-12-01: set_location_parent writes a location_moves row for EVERY re-parent, not only sealable containers. Reason: the spec says every container move is logged; a plain-location re-parent changes the tree the same way, so it is logged with the same row shape (location, from parent, to parent, who, when, reason).

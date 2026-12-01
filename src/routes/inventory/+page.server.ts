@@ -7,6 +7,20 @@ import { buildLocationTree, type LocationRow } from '#lib/locations';
 
 type Flash = { kind: 'ok' | 'error'; message: string };
 
+// Slice 05: seal status read on the inventory page.
+export interface SealStatusRow {
+	location_id: string;
+	org_id: string;
+	sealable: boolean;
+	needs_restock: boolean;
+	status: 'sealed' | 'broken' | 'never_sealed';
+	seal_number: string | null;
+	sealed_by: string | null;
+	sealed_at: string | null;
+	broken_at: string | null;
+	break_reason: string | null;
+}
+
 // One inventory row: a stock row joined to its item and the full
 // location path, with days-until-expiration computed at read time
 // by the view (never stored).
@@ -98,6 +112,9 @@ async function currentMember(ctx: { locals: { token?: string } }) {
 	if (slotRes.error) console.warn('slots read failed:', slotRes.error.message);
 	const allowedRes = await userClient.from('slot_allowed_items').select('*');
 	if (allowedRes.error) console.warn('slot allowed items read failed:', allowedRes.error.message);
+	// Slice 05: seal status for the locations page.
+	const sealRes = await userClient.from('seal_status_view').select('*').eq('org_id', me.org_id);
+	if (sealRes.error) console.warn('seal_status_view read failed:', sealRes.error.message);
 	return {
 		me,
 		org: (org as Org | null),
@@ -107,6 +124,7 @@ async function currentMember(ctx: { locals: { token?: string } }) {
 		placeholders: (phRes.data ?? []) as PlaceholderRow[],
 		slots: (slotRes.data ?? []) as SlotRow[],
 		slotAllowedItems: (allowedRes.data ?? []) as SlotAllowedItem[],
+		sealStatus: (sealRes.data ?? []) as SealStatusRow[],
 		removeReasons: STOCK_REMOVE_REASONS
 	};
 }
@@ -120,7 +138,7 @@ async function currentAdmin(ctx: { locals: { token?: string } }) {
 }
 
 export async function load({ locals }: { locals: { token?: string } }) {
-	const { me, org, locations, inventory, items, placeholders, slots, slotAllowedItems, removeReasons } =
+	const { me, org, locations, inventory, items, placeholders, slots, slotAllowedItems, sealStatus, removeReasons } =
 		await currentMember({ locals });
 	return {
 		me,
@@ -131,6 +149,7 @@ export async function load({ locals }: { locals: { token?: string } }) {
 		placeholders,
 		slots,
 		slotAllowedItems,
+		sealStatus,
 		isAdmin: me.role === 'admin' && me.active,
 		removeReasons
 	};

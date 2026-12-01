@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps, ActionData } from './$types';
-	import type { InventoryRow, MovementRow } from './+page.server';
+	import type { InventoryRow, MovementRow, SealStatusRow } from './+page.server';
 	import { buildLocationTree, type LocationRow } from '#lib/locations';
 
 	let { data, form }: PageProps = $props();
@@ -16,6 +16,26 @@
 	const removeReasons = $derived(
 		(Array.from((data.removeReasons as readonly string[] | undefined) ?? ['expired', 'used', 'damaged', 'other']) as string[])
 	);
+
+	// Slice 05: seal status map by location id.
+	const sealStatus = $derived((data.sealStatus as SealStatusRow[] | undefined) ?? []);
+	const sealByLoc = $derived.by(() => {
+		const m = new Map<string, SealStatusRow>();
+		for (const s of sealStatus) m.set(s.location_id, s);
+		return m;
+	});
+	function sealBadge(locationId: string): { label: string; cls: string } | null {
+		const s = sealByLoc.get(locationId);
+		if (!s) return null;
+		if (s.status === 'sealed')
+			return { label: `Sealed #${s.seal_number ?? '??'}`, cls: 'bg-green-100 text-green-700' };
+		if (s.status === 'broken')
+			return {
+				label: s.needs_restock ? 'Opened, needs restock' : 'Unsealed',
+				cls: 'bg-amber-100 text-amber-800'
+			};
+		return null;
+	}
 
 	// ---- Filters (client-side; the row set is the org's inventory) ----
 	let locFilter = $state('');
@@ -255,7 +275,13 @@
 									{row.serialized ? ` · S/N ${row.serial_number}` : ''}
 								</div>
 							</td>
-							<td class="py-3">{row.location_path}</td>
+							<td class="py-3">
+						{row.location_path}
+						{#if sealBadge(row.location_id)}
+							{@const badge = sealBadge(row.location_id)!}
+							<span class="ml-2 rounded px-1 py-0.5 text-[10px] font-medium {badge.cls}" data-testid="inv-seal-badge-{row.stock_id}">{badge.label}</span>
+						{/if}
+					</td>
 							<td class="py-3">{row.lot ?? '—'}</td>
 							<td class="py-3 {expiryClass(row)}">{row.expiration ?? '—'}</td>
 							<td class="py-3 {expiryClass(row)}" data-testid="inv-days-{row.stock_id}">{expiryLabel(row)}</td>

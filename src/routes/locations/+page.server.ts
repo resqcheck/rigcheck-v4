@@ -2,10 +2,47 @@ import { fail, redirect } from '@sveltejs/kit';
 import { userClientFromToken } from '#lib/cookie';
 import { getSupabaseService, type OrgMember, type Org } from '#lib/db/supabase';
 import { addLocation, renameLocation, setLocationParent, deleteLocation, cloneLocation } from '#lib/actions/locations';
+import { sealLocation, breakSeal, setSealable } from '#lib/actions/seals';
 import { LOCATION_TYPES, type LocationType } from '#lib/auth-helpers';
 import type { LocationRow } from '#lib/locations';
 
 type Flash = { kind: 'ok' | 'error'; message: string };
+
+// Slice 05: one row from seal_status_view + location_seals + location_moves.
+export interface SealStatusRow {
+	location_id: string;
+	org_id: string;
+	sealable: boolean;
+	needs_restock: boolean;
+	status: 'sealed' | 'broken' | 'never_sealed';
+	seal_number: string | null;
+	sealed_by: string | null;
+	sealed_at: string | null;
+	broken_at: string | null;
+	break_reason: string | null;
+}
+
+export interface SealEventRow {
+	id: string;
+	org_id: string;
+	location_id: string;
+	event_type: 'seal' | 'break';
+	seal_number: string | null;
+	reason: string | null;
+	actor_id: string;
+	created_at: string;
+}
+
+export interface MoveRow {
+	id: string;
+	org_id: string;
+	location_id: string;
+	from_parent_id: string | null;
+	to_parent_id: string | null;
+	moved_by: string;
+	reason: string;
+	created_at: string;
+}
 
 // Server-side gate: every action verifies the caller is an active
 // admin of the org before touching any location. The acting user id
@@ -58,16 +95,34 @@ async function currentMember(ctx: { locals: { token?: string } }) {
 		.eq('org_id', me.org_id)
 		.order('sort_order');
 	if (locRes.error) console.warn('locations read failed:', locRes.error.message);
+	// Slice 05: seal status + history + container moves (RLS reads).
+	const sealRes = await userClient.from('seal_status_view').select('*').eq('org_id', me.org_id);
+	if (sealRes.error) console.warn('seal_status_view read failed:', sealRes.error.message);
+	const sealEventRes = await userClient.from('location_seals').select('*').eq('org_id', me.org_id).order('created_at', { ascending: true });
+	if (sealEventRes.error) console.warn('location_seals read failed:', sealEventRes.error.message);
+	const moveRes = await userClient.from('location_moves').select('*').eq('org_id', me.org_id).order('created_at', { ascending: true });
+	if (moveRes.error) console.warn('location_moves read failed:', moveRes.error.message);
 	return {
 		me,
 		org: (org as Org | null),
-		locations: (locRes.data ?? []) as LocationRow[]
+		locations: (locRes.data ?? []) as LocationRow[],
+		sealStatus: (sealRes.data ?? []) as SealStatusRow[],
+		sealEvents: (sealEventRes.data ?? []) as SealEventRow[],
+		locationsMoves: (moveRes.data ?? []) as MoveRow[]
 	};
 }
 
 export async function load({ locals }: { locals: { token?: string } }) {
-	const { me, org, locations } = await currentMember({ locals });
-	return { me, org, locations, isAdmin: me.role === 'admin' && me.active };
+	const { me, org, locations, sealStatus, sealEvents, locationsMoves } = await currentMember({ locals });
+	return {
+		me,
+		org,
+		locations,
+		sealStatus,
+		sealEvents,
+		locationsMoves,
+		isAdmin: me.role === 'admin' && me.active
+	};
 }
 
 export const actions = {
@@ -76,12 +131,14 @@ export const actions = {
 		const form = await request.formData();
 		const service = getSupabaseService();
 		const parentId = String(form.get('parentId') ?? '') || null;
+		const sealable = form.get('sealable') === 'on';
 		const result = await addLocation(service, {
 			orgId: me.org_id,
 			name: String(form.get('name') ?? ''),
 			type: String(form.get('type') ?? ''),
 			parentId,
-			callerId: me.user_id
+			callerId: me.user_id,
+			sealable
 		});
 		if (!result.ok) return fail(400, { flash: { kind: 'error', message: result.error } } as { flash?: Flash });
 		redirect(303, '/locations');
@@ -106,11 +163,13 @@ export const actions = {
 		const form = await request.formData();
 		const service = getSupabaseService();
 		const newParentId = String(form.get('newParentId') ?? '') || null;
+		const reason = String(form.get('moveReason') ?? '').trim() || undefined;
 		const result = await setLocationParent(service, {
 			orgId: me.org_id,
 			locationId: String(form.get('locationId') ?? ''),
 			newParentId,
-			callerId: me.user_id
+			callerId: me.user_id,
+			reason
 		});
 		if (!result.ok) return fail(400, { flash: { kind: 'error', message: result.error } } as { flash?: Flash });
 		redirect(303, '/locations');
@@ -139,6 +198,51 @@ export const actions = {
 		const result = await deleteLocation(service, {
 			orgId: me.org_id,
 			locationId: String(form.get('locationId') ?? ''),
+			callerId: me.user_id
+		});
+		if (!result.ok) return fail(400, { flash: { kind: 'error', message: result.error } } as { flash?: Flash });
+		redirect(303, '/locations');
+	},
+
+	// ---- Slice 05: seal + break + reseal + sealable toggle ----
+
+	seal: async ({ request, locals }) => {
+		const { me } = await currentAdmin({ locals });
+		const form = await request.formData();
+		const service = getSupabaseService();
+		const result = await sealLocation(service, {
+			orgId: me.org_id,
+			locationId: String(form.get('locationId') ?? ''),
+			sealNumber: String(form.get('sealNumber') ?? ''),
+			callerId: me.user_id
+		});
+		if (!result.ok) return fail(400, { flash: { kind: 'error', message: result.error } } as { flash?: Flash });
+		redirect(303, '/locations');
+	},
+
+	breakSeal: async ({ request, locals }) => {
+		const { me } = await currentAdmin({ locals });
+		const form = await request.formData();
+		const service = getSupabaseService();
+		const result = await breakSeal(service, {
+			orgId: me.org_id,
+			locationId: String(form.get('locationId') ?? ''),
+			reason: String(form.get('breakReason') ?? ''),
+			callerId: me.user_id
+		});
+		if (!result.ok) return fail(400, { flash: { kind: 'error', message: result.error } } as { flash?: Flash });
+		redirect(303, '/locations');
+	},
+
+	setSealable: async ({ request, locals }) => {
+		const { me } = await currentAdmin({ locals });
+		const form = await request.formData();
+		const service = getSupabaseService();
+		const sealable = form.get('sealable') === 'on';
+		const result = await setSealable(service, {
+			orgId: me.org_id,
+			locationId: String(form.get('locationId') ?? ''),
+			sealable,
 			callerId: me.user_id
 		});
 		if (!result.ok) return fail(400, { flash: { kind: 'error', message: result.error } } as { flash?: Flash });

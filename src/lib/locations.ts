@@ -7,6 +7,7 @@ export interface LocationRow {
 	type: string;
 	sort_order: number;
 	created_at: string;
+	sealable?: boolean;
 }
 
 // A node in the nested tree returned to the page. Children are
@@ -17,6 +18,7 @@ export interface LocationNode {
 	type: string;
 	sort_order: number;
 	parent_id: string | null;
+	sealable?: boolean;
 	children: LocationNode[];
 }
 
@@ -49,6 +51,7 @@ export function buildLocationTree(rows: LocationRow[]): LocationNode[] {
 			type: row.type,
 			sort_order: row.sort_order,
 			parent_id: row.parent_id,
+			sealable: row.sealable,
 			children: build(byParent.get(row.id) ?? [])
 		}));
 
