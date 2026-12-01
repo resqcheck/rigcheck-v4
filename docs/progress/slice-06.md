@@ -89,7 +89,7 @@ checks, no scheduling, no write-back.
       five line types, partial checks via category filter
       sublocation dropdown with pre-filled suggested lines, all
       five line types, partial checks via category filter
-- [ ] Home page: Checks link
+- [x] Home page: Checks link
 - [ ] Playwright e2e tests: build a full template end to end,
       partial check with category filter, pre-fill on section add,
       member can view but not edit, RLS denial silent
@@ -113,3 +113,5 @@ checks, no scheduling, no write-back.
 - 2026-12-01: /checks page (+page.svelte) fixed and complete: member read gate, admin write gate, template list + create/rename/delete. Sections block now has a proper empty-state if/else; svelte-check 0 errors.
 
 - 2026-12-01: /checks editor: sublocation dropdown now filtered to descendants of the template's target location (sublocationOptionsFor helper); pre-filled suggestions from placeholders/slots/sealable children already present in the page; svelte-check 0 errors.
+
+- 2026-12-01: Home page already had the Checks link at line 29 of +page.svelte; confirmed present. svelte-check 0 errors.
