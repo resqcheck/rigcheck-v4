@@ -90,14 +90,42 @@ checks, no scheduling, no write-back.
       sublocation dropdown with pre-filled suggested lines, all
       five line types, partial checks via category filter
 - [x] Home page: Checks link
-- [ ] Playwright e2e tests: build a full template end to end,
+- [x] Playwright e2e tests: build a full template end to end,
       partial check with category filter, pre-fill on section add,
       member can view but not edit, RLS denial silent
-- [ ] docs/decisions.md + docs/lessons.md appends; manual browser
+- [x] docs/decisions.md + docs/lessons.md appends; manual browser
       steps; stop for Tom's check
 - [ ] Commit gate: svelte-check 0 errors, full vitest, full
       Playwright
 - [ ] Commit + push branch slice-06-check-builder
+
+## Manual browser test steps
+1. Sign in as an admin (any existing admin org). Go to /home and
+   click the Checks link.
+2. On /checks, create a template: name "Ambulance 1A daily",
+   assigned role Crew, target location = your vehicle location.
+   The template card appears under Templates with "targets <vehicle>".
+3. In the card, add crew & shift fields: "Crew" (text), "Odometer"
+   (number), "Gas meter" (pick-list with options OK / LOW, one per
+   line). Each field appears in the Crew & shift fields list.
+4. Add two sections: pick two sublocations of the target location
+   from the section dropdown (or type a category scope). Each section
+   card appears under Sections.
+5. In a section whose sublocation has placeholders, slots or sealable
+   children, expand the "Suggested lines" panel and click save on one
+   or more suggestions; the saved lines appear in the section's line
+   list.
+6. Use the "Add line" form in a section to add one line of each type:
+   present, slot, number (fill amber-below 1250 and red-below 1000
+   for an O2 gauge), seal (pick a sealable location), verify_contents.
+   The number line shows "amber < 1250 . red < 1000" on re-render.
+7. Sign out, sign in as a crew member of the same org. /checks shows
+   the template, its fields and sections, but has no create box, no
+   add/remove forms and no delete button.
+8. Delete a line, section, field or the whole template as the admin;
+   the removed items disappear on re-render.
+9. Optional: create a second template with a category filter filled
+   in (partial check) and confirm the card shows "partial (<filter>)".
 
 ## Notes
 - Branch: slice-06-check-builder off main (after slices 01-05
