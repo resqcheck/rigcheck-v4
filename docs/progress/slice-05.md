@@ -58,6 +58,13 @@ exchange). No check builder, no purchase orders, nothing from later steps.
 - [x] Commit gate: svelte-check 0 errors, full vitest (75 tests) passed
 - [x] docs/decisions.md + docs/lessons.md appends; manual browser steps;
       stop for Tom's check
+- [ ] Fix: set_location_parent logs EVERY re-parent (new migration, apply,
+      smoke-test as app role)
+- [ ] Update rpc.ts comment + rpc.spec.ts if needed
+- [ ] Update e2e move test: plain location move also logged
+- [ ] Update docs/decisions.md entry + docs/progress/slice-05.md design note
+- [ ] Commit gate: svelte-check 0 errors, full vitest, full Playwright
+- [ ] Commit + push branch slice-05-containers-seals
 
 ## Notes
 - Branch: slice-05-containers-seals off main (after slices 01-04 merged).
