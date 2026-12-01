@@ -9,7 +9,15 @@ export type RpcResult = Result & {
 	stock_id?: string;
 	movement_id?: string;
 	seal_event_id?: string;
+	template_id?: string;
+	section_id?: string;
+	field_id?: string;
+	line_id?: string;
 	count?: number;
+	// suggest_section_lines returns these extra arrays.
+	placeholders?: unknown[];
+	slots?: unknown[];
+	seals?: unknown[];
 };
 
 type R = { data: unknown; error: { message?: string } | null };
@@ -36,7 +44,14 @@ function extract(result: R): RpcResult {
 				stock_id?: string;
 				movement_id?: string;
 				seal_event_id?: string;
+				template_id?: string;
+				section_id?: string;
+				field_id?: string;
+				line_id?: string;
 				count?: number;
+				placeholders?: unknown[];
+				slots?: unknown[];
+				seals?: unknown[];
 			}
 		| null;
 	if (!single) return { ok: false, error: 'no_result' };
@@ -50,7 +65,14 @@ function extract(result: R): RpcResult {
 			stock_id: single.stock_id,
 			movement_id: single.movement_id,
 			seal_event_id: single.seal_event_id,
-			count: single.count
+			template_id: single.template_id,
+			section_id: single.section_id,
+			field_id: single.field_id,
+			line_id: single.line_id,
+			count: single.count,
+			placeholders: single.placeholders,
+			slots: single.slots,
+			seals: single.seals
 		};
 	}
 	return { ok: false, error: single.error ?? 'unknown' };
@@ -427,6 +449,192 @@ export const rpc = {
 			p_location: args.locationId,
 			p_sealable: args.sealable,
 			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	// ============================================================
+	// Check template RPCs (slice 06). All admin-gated: the app calls
+	// them with the service-role client and passes p_caller = the
+	// acting admin's user id; the database gate still enforces it.
+	// ============================================================
+	async createCheckTemplate(
+		client: SupabaseClient,
+		args: {
+			orgId: string;
+			name: string;
+			targetLocationId: string;
+			assignedRole: string;
+			categoryFilter: string | null;
+			callerId: string;
+		}
+	): Promise<RpcResult> {
+		const res = await client.rpc('create_check_template', {
+			p_org: args.orgId,
+			p_name: args.name,
+			p_target_location: args.targetLocationId,
+			p_assigned_role: args.assignedRole,
+			p_category_filter: args.categoryFilter,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	async updateCheckTemplate(
+		client: SupabaseClient,
+		args: {
+			orgId: string;
+			templateId: string;
+			name: string;
+			targetLocationId: string;
+			assignedRole: string;
+			categoryFilter: string | null;
+			callerId: string;
+		}
+	): Promise<RpcResult> {
+		const res = await client.rpc('update_check_template', {
+			p_org: args.orgId,
+			p_template: args.templateId,
+			p_name: args.name,
+			p_target_location: args.targetLocationId,
+			p_assigned_role: args.assignedRole,
+			p_category_filter: args.categoryFilter,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	async deleteCheckTemplate(
+		client: SupabaseClient,
+		args: { orgId: string; templateId: string; callerId: string }
+	): Promise<RpcResult> {
+		const res = await client.rpc('delete_check_template', {
+			p_org: args.orgId,
+			p_template: args.templateId,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	// p_options holds pick-list values, newline separated; the RPC
+	// folds them into the stored comma-separated form.
+	async addTemplateField(
+		client: SupabaseClient,
+		args: {
+			orgId: string;
+			templateId: string;
+			label: string;
+			fieldType: string;
+			options: string | null;
+			callerId: string;
+		}
+	): Promise<RpcResult> {
+		const res = await client.rpc('add_template_field', {
+			p_org: args.orgId,
+			p_template: args.templateId,
+			p_label: args.label,
+			p_field_type: args.fieldType,
+			p_options: args.options,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	// delete_template_field takes p_field.
+	// NOTE: the field's own org id is looked up by the RPC.
+	async deleteTemplateField(
+		client: SupabaseClient,
+		args: { orgId: string; fieldId: string; callerId: string }
+	): Promise<RpcResult> {
+		const res = await client.rpc('delete_template_field', {
+			p_org: args.orgId,
+			p_field: args.fieldId,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	async addTemplateSection(
+		client: SupabaseClient,
+		args: {
+			orgId: string;
+			templateId: string;
+			sublocationId: string | null;
+			categoryScope: string | null;
+			callerId: string;
+		}
+	): Promise<RpcResult> {
+		const res = await client.rpc('add_template_section', {
+			p_org: args.orgId,
+			p_template: args.templateId,
+			p_sublocation: args.sublocationId,
+			p_category_scope: args.categoryScope,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	// delete_template_section takes p_section.
+	// NOTE: the section's own org id is looked up by the RPC.
+	async deleteTemplateSection(
+		client: SupabaseClient,
+		args: { orgId: string; sectionId: string; callerId: string }
+	): Promise<RpcResult> {
+		const res = await client.rpc('delete_template_section', {
+			p_org: args.orgId,
+			p_section: args.sectionId,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	async addTemplateLine(
+		client: SupabaseClient,
+		args: {
+			orgId: string;
+			templateId: string;
+			sectionId: string;
+			lineType: string;
+			label: string;
+			amberBelow: number | null;
+			redBelow: number | null;
+			slotId: string | null;
+			sealableLocationId: string | null;
+			callerId: string;
+		}
+	): Promise<RpcResult> {
+		const res = await client.rpc('add_template_line', {
+			p_org: args.orgId,
+			p_template: args.templateId,
+			p_section: args.sectionId,
+			p_line_type: args.lineType,
+			p_label: args.label,
+			p_amber_below: args.amberBelow,
+			p_red_below: args.redBelow,
+			p_slot: args.slotId,
+			p_sealable_location: args.sealableLocationId,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	// delete_template_line takes p_line.
+	// NOTE: the line's own org id is looked up by the RPC.
+	async deleteTemplateLine(
+		client: SupabaseClient,
+		args: { orgId: string; lineId: string; callerId: string }
+	): Promise<RpcResult> {
+		const res = await client.rpc('delete_template_line', {
+			p_org: args.orgId,
+			p_line: args.lineId,
+			p_caller: args.callerId
+		});
+		return extract(res as unknown as R);
+	},
+	// suggest_section_lines: read-only pre-fill helper. Not
+	// admin-gated (any active member may call it): it returns the
+	// sublocation's placeholders, slots and sealable children so
+	// the editor can pre-fill suggested lines when a section is
+	// added. Returns the jsonb status object directly.
+	async suggestSectionLines(
+		client: SupabaseClient,
+		args: { orgId: string; templateId: string; sectionId: string }
+	): Promise<RpcResult> {
+		const res = await client.rpc('suggest_section_lines', {
+			p_org: args.orgId,
+			p_template: args.templateId,
+			p_section: args.sectionId
 		});
 		return extract(res as unknown as R);
 	},

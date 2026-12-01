@@ -22,3 +22,7 @@
   otherwise a 'broken' location falls through to 'sealed' because the LEFT JOIN NULL row has no event_type.
   Root cause: the first draft of the view used CASE le.event_type without the NOT NULL guard on the LEFT JOIN side.
   Fix: qualify every case-when reference with le.event_id IS NOT NULL AND le.event_type = ....
+
+## Slice 06
+- 2026-12-01: A Playwright click on a button inside a collapsed <details> panel (the section suggestions list) timed out because the button was not in the rendered DOM. Root cause: a closed details element hides its content; Playwright waits for visibility. Fix: click the <summary> to expand the panel first, then click the save button. Takeaway: when writing a test that interacts with an <details> panel, always open it explicitly first rather than force-clicking through it.
+- 2026-12-01: A Playwright assertion using hasText: 'seal' or hasText: 'slot' on all line spans (not just type badges) matched the wrong spans because the line label spans contained those substrings ("1 in slot (Scoop or Reeves)"). Root cause: the selector [data-testid^="check-line-"] span matched every span in the line row, not just the type badge. Fix: target span.rounded (the badge class) only. Takeaway: when filtering by text within a row with multiple spans, scope the selector to the specific span class you mean to assert on.

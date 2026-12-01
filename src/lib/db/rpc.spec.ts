@@ -428,5 +428,205 @@ describe('rpc', () => {
 			expect.objectContaining({ p_org: 'o', p_location: 'loc1', p_sealable: true, p_caller: 'admin' })
 		);
 	});
+
+	it('calls create_check_template with the right params', async () => {
+		const c = makeClient([{ ok: true, template_id: 't1' }]);
+		const res = await rpc.createCheckTemplate(c as never, {
+			orgId: 'o',
+			name: '1A daily',
+			targetLocationId: 'loc1',
+			assignedRole: 'crew',
+			categoryFilter: null,
+			callerId: 'admin'
+		});
+		expect(res.ok).toBe(true);
+		expect(res.template_id).toBe('t1');
+		expect(c.rpc).toHaveBeenCalledWith(
+			'create_check_template',
+			expect.objectContaining({
+				p_org: 'o',
+				p_name: '1A daily',
+				p_target_location: 'loc1',
+				p_assigned_role: 'crew',
+				p_category_filter: null,
+				p_caller: 'admin'
+			})
+		);
+	});
+
+	it('maps create_check_template duplicate_name refusal', async () => {
+		const c = makeClient([{ ok: false, error: 'duplicate_name' }]);
+		const res = await rpc.createCheckTemplate(c as never, {
+			orgId: 'o',
+			name: '1A daily',
+			targetLocationId: 'loc1',
+			assignedRole: 'crew',
+			categoryFilter: null,
+			callerId: 'admin'
+		});
+		expect((res as { error: string }).error).toBe('duplicate_name');
+	});
+
+	it('calls update_check_template with a category filter for a partial check', async () => {
+		const c = makeClient([{ ok: true }]);
+		await rpc.updateCheckTemplate(c as never, {
+			orgId: 'o',
+			templateId: 't1',
+			name: 'Repo partial',
+			targetLocationId: 'loc2',
+			assignedRole: 'supervisor',
+			categoryFilter: 'IV and medication administration',
+			callerId: 'admin'
+		});
+		expect(c.rpc).toHaveBeenCalledWith(
+			'update_check_template',
+			expect.objectContaining({
+				p_template: 't1',
+				p_target_location: 'loc2',
+				p_assigned_role: 'supervisor',
+				p_category_filter: 'IV and medication administration',
+				p_caller: 'admin'
+			})
+		);
+	});
+
+	it('calls delete_check_template with the right params', async () => {
+		const c = makeClient([{ ok: true }]);
+		await rpc.deleteCheckTemplate(c as never, { orgId: 'o', templateId: 't1', callerId: 'admin' });
+		expect(c.rpc).toHaveBeenCalledWith(
+			'delete_check_template',
+			expect.objectContaining({ p_org: 'o', p_template: 't1', p_caller: 'admin' })
+		);
+	});
+
+	it('calls add_template_field with pick-list options', async () => {
+		const c = makeClient([{ ok: true, field_id: 'f1' }]);
+		const res = await rpc.addTemplateField(c as never, {
+			orgId: 'o',
+			templateId: 't1',
+			label: 'Physical truck',
+			fieldType: 'pick_list',
+			options: 'A\nB\nC',
+			callerId: 'admin'
+		});
+		expect(res.field_id).toBe('f1');
+		expect(c.rpc).toHaveBeenCalledWith(
+			'add_template_field',
+			expect.objectContaining({
+				p_template: 't1',
+				p_label: 'Physical truck',
+				p_field_type: 'pick_list',
+				p_options: 'A\nB\nC',
+				p_caller: 'admin'
+			})
+		);
+	});
+
+	it('calls delete_template_field with the right params', async () => {
+		const c = makeClient([{ ok: true }]);
+		await rpc.deleteTemplateField(c as never, { orgId: 'o', fieldId: 'f1', callerId: 'admin' });
+		expect(c.rpc).toHaveBeenCalledWith(
+			'delete_template_field',
+			expect.objectContaining({ p_org: 'o', p_field: 'f1', p_caller: 'admin' })
+		);
+	});
+	it('calls add_template_section with a sublocation scope', async () => {
+		const c = makeClient([{ ok: true, section_id: 's1' }]);
+		const res = await rpc.addTemplateSection(c as never, {
+			orgId: 'o',
+			templateId: 't1',
+			sublocationId: 'loc1',
+			categoryScope: null,
+			callerId: 'admin'
+		});
+		expect(res.section_id).toBe('s1');
+		expect(c.rpc).toHaveBeenCalledWith(
+			'add_template_section',
+			expect.objectContaining({
+				p_template: 't1',
+				p_sublocation: 'loc1',
+				p_category_scope: null,
+				p_caller: 'admin'
+			})
+		);
+	});
+
+	it('calls delete_template_section with the right params', async () => {
+		const c = makeClient([{ ok: true }]);
+		await rpc.deleteTemplateSection(c as never, { orgId: 'o', sectionId: 's1', callerId: 'admin' });
+		expect(c.rpc).toHaveBeenCalledWith(
+			'delete_template_section',
+			expect.objectContaining({ p_org: 'o', p_section: 's1', p_caller: 'admin' })
+		);
+	});
+
+	it('calls add_template_line with a number line and thresholds', async () => {
+		const c = makeClient([{ ok: true, line_id: 'l1' }]);
+		const res = await rpc.addTemplateLine(c as never, {
+			orgId: 'o',
+			templateId: 't1',
+			sectionId: 's1',
+			lineType: 'number',
+			label: 'O2 psi',
+			amberBelow: 1250,
+			redBelow: 1000,
+			slotId: null,
+			sealableLocationId: null,
+			callerId: 'admin'
+		});
+		expect(res.line_id).toBe('l1');
+		expect(c.rpc).toHaveBeenCalledWith(
+			'add_template_line',
+			expect.objectContaining({
+				p_section: 's1',
+				p_line_type: 'number',
+				p_label: 'O2 psi',
+				p_amber_below: 1250,
+				p_red_below: 1000,
+				p_slot: null,
+				p_sealable_location: null,
+				p_caller: 'admin'
+			})
+		);
+	});
+
+	it('maps add_template_line not_sealable refusal for a seal line', async () => {
+		const c = makeClient([{ ok: false, error: 'not_sealable' }]);
+		const res = await rpc.addTemplateLine(c as never, {
+			orgId: 'o',
+			templateId: 't1',
+			sectionId: 's1',
+			lineType: 'seal',
+			label: 'Cabinet 2',
+			amberBelow: null,
+			redBelow: null,
+			slotId: null,
+			sealableLocationId: 'loc9',
+			callerId: 'admin'
+		});
+		expect((res as { error: string }).error).toBe('not_sealable');
+	});
+
+	it('calls delete_template_line with the right params', async () => {
+		const c = makeClient([{ ok: true }]);
+		await rpc.deleteTemplateLine(c as never, { orgId: 'o', lineId: 'l1', callerId: 'admin' });
+		expect(c.rpc).toHaveBeenCalledWith(
+			'delete_template_line',
+			expect.objectContaining({ p_org: 'o', p_line: 'l1', p_caller: 'admin' })
+		);
+	});
+
+	it('calls suggest_section_lines with template + section', async () => {
+		const c = makeClient([
+			{ ok: true, placeholders: [{ label: 'NRB' }], slots: [{ label: 'Scoop or Reeves' }], seals: [{ label: 'Med cabinet' }] }
+		]);
+		const res = await rpc.suggestSectionLines(c as never, { orgId: 'o', templateId: 't1', sectionId: 's1' });
+		expect(res.ok).toBe(true);
+		expect(c.rpc).toHaveBeenCalledWith(
+			'suggest_section_lines',
+			expect.objectContaining({ p_org: 'o', p_template: 't1', p_section: 's1' })
+		);
+	});
 });
+
 
