@@ -84,7 +84,9 @@ checks, no scheduling, no write-back.
 - [x] /checks page: member read gate, admin write gate; template
       list + create/rename/delete
       list + create/rename/delete
-- [ ] /checks editor: crew & shift fields, sections from
+- [x] /checks editor: crew & shift fields, sections from
+      sublocation dropdown with pre-filled suggested lines, all
+      five line types, partial checks via category filter
       sublocation dropdown with pre-filled suggested lines, all
       five line types, partial checks via category filter
 - [ ] Home page: Checks link
@@ -109,3 +111,5 @@ checks, no scheduling, no write-back.
 - 2026-12-01: actions/checks.ts finalized (suggestSectionLines typed); 13 spec tests pass.
 
 - 2026-12-01: /checks page (+page.svelte) fixed and complete: member read gate, admin write gate, template list + create/rename/delete. Sections block now has a proper empty-state if/else; svelte-check 0 errors.
+
+- 2026-12-01: /checks editor: sublocation dropdown now filtered to descendants of the template's target location (sublocationOptionsFor helper); pre-filled suggestions from placeholders/slots/sealable children already present in the page; svelte-check 0 errors.

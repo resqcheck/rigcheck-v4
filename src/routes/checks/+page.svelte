@@ -65,6 +65,27 @@
 		return m;
 	});
 
+	// Return the location dropdown options for locations that are
+	// inside (descendants of) a given target location id.
+	function sublocationOptionsFor(targetId: string, locs: LocationRow[], idMap: Map<string, LocationRow>): { label: string; value: string }[] {
+		const ids = new Set<string>();
+		const queue = [targetId];
+		while (queue.length) {
+			const cur = queue.pop()!;
+			for (const l of locs) {
+				if (l.parent_id === cur) {
+					ids.add(l.id);
+					queue.push(l.id);
+				}
+			}
+		}
+		const out: { label: string; value: string }[] = [];
+		for (const l of locs) {
+			if (ids.has(l.id)) out.push({ label: `${l.name} (${l.type})`, value: l.id });
+		}
+		return out;
+	}
+
 	const linesBySec = $derived.by(() => {
 		const m = new Map<string, LineRow[]>();
 		for (const l of lines) {
@@ -178,6 +199,7 @@
 			{#each templates as tpl (tpl.id)}
 				{@const tplFields = fieldsByTpl.get(tpl.id) ?? []}
 				{@const tplSections = sectionsByTpl.get(tpl.id) ?? []}
+					{@const sublocationOptions = sublocationOptionsFor(tpl.target_location_id, locations, locById)}
 				<div class="rounded border border-zinc-100 p-4 text-sm" data-testid="template-card-{tpl.name}">
 					<div class="flex items-center justify-between">
 						<div>
@@ -427,8 +449,8 @@
 								<input type="hidden" name="templateId" value={tpl.id} />
 								<select name="sublocationId" class="rounded border border-zinc-300 px-2 py-1">
 									<option value="">— sublocation —</option>
-									{#each locationOptions as loc (loc.value)}
-										<option value={loc.value}>{loc.label}</option>
+									{#each sublocationOptions as opt (opt.value)}
+										<option value={opt.value}>{opt.label}</option>
 									{/each}
 								</select>
 								<input name="categoryScope" placeholder="…or category scope" autocomplete="off" class="w-48 rounded border border-zinc-300 px-2 py-1" />
