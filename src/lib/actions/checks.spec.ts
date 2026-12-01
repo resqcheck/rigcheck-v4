@@ -25,7 +25,8 @@ import {
 	createCheckTemplate,
 	addTemplateField,
 	addTemplateSection,
-	addTemplateLine
+	addTemplateLine,
+	suggestSectionLines
 } from '#lib/actions/checks';
 import { rpc } from '#lib/db/rpc';
 
@@ -229,5 +230,23 @@ describe('addTemplateLine (actions)', () => {
 			callerId: 'admin'
 		});
 		expect(res).toEqual({ ok: false, error: 'The amber threshold must be above the red threshold.' });
+	});
+});
+
+describe('suggestSectionLines (actions)', () => {
+	it('returns the read-only suggestions without any caller gate', async () => {
+		const service = mockService();
+		vi.mocked(rpc.suggestSectionLines).mockResolvedValue({
+			ok: true,
+			placeholders: [{ label: 'NRB' }],
+			slots: [{ label: 'Scoop or Reeves' }],
+			seals: [{ label: 'Med cabinet' }]
+		});
+		const res = await suggestSectionLines(service, { orgId: 'o', templateId: 't', sectionId: 's' });
+		expect(res.ok).toBe(true);
+		expect(rpc.suggestSectionLines).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining({ orgId: 'o', templateId: 't', sectionId: 's' })
+		);
 	});
 });

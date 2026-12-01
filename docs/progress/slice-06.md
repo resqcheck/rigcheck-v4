@@ -80,7 +80,7 @@ checks, no scheduling, no write-back.
 - [x] Smoke-test every new RPC as app role (SET LOCAL ROLE
       authenticated + jwt claim); RLS read as a plain member
 - [x] rpc.ts: check template wrappers + rpc.spec.ts tests
-- [ ] actions/checks.ts wrappers + spec test
+- [x] actions/checks.ts wrappers + spec test
 - [ ] /checks page: member read gate, admin write gate; template
       list + create/rename/delete
 - [ ] /checks editor: crew & shift fields, sections from
@@ -105,3 +105,4 @@ checks, no scheduling, no write-back.
   simpler to read back; there is no running-check state yet, so no
   state-machine constraints apply.
 - 2026-12-01: rpc.ts check wrappers added; 12 new rpc.spec.ts tests, all pass.
+- 2026-12-01: actions/checks.ts finalized (suggestSectionLines typed); 13 spec tests pass.

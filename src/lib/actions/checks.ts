@@ -192,10 +192,10 @@ export async function deleteTemplateLine(
 	return mapCheckResult(result);
 }
 
-export function suggestSectionLines(
+export async function suggestSectionLines(
 	service: SupabaseClient,
 	args: { orgId: string; templateId: string; sectionId: string }
-) {
+): Promise<RpcResult> {
 	return rpc.suggestSectionLines(service, args);
 }
 
