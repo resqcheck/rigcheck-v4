@@ -26,6 +26,7 @@
 	</p>
 	<nav class="mt-4 flex items-center gap-4 text-sm">
 		<a href="/locations" class="text-blue-600 hover:underline">Locations</a>
+		<a href="/checks" class="text-blue-600 hover:underline">Checks</a>
 		{#if me.role === 'admin' && me.active}
 			<a href="/users" class="text-blue-600 hover:underline">Users</a>
 		{/if}

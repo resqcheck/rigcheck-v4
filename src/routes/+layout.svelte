@@ -21,6 +21,7 @@
 			<a href="/locations">Locations</a>
 			<a href="/items">Items</a>
 			<a href="/inventory">Inventory</a>
+			<a href="/checks">Checks</a>
 			<a href="/account">My account</a>
 			{#if me.role === 'admin' && me.active}
 				<a href="/users">Users</a>

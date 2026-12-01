@@ -14,6 +14,10 @@ export type RpcResult = Result & {
 	field_id?: string;
 	line_id?: string;
 	count?: number;
+	// suggest_section_lines returns these extra arrays.
+	placeholders?: unknown[];
+	slots?: unknown[];
+	seals?: unknown[];
 };
 
 type R = { data: unknown; error: { message?: string } | null };
@@ -45,6 +49,9 @@ function extract(result: R): RpcResult {
 				field_id?: string;
 				line_id?: string;
 				count?: number;
+				placeholders?: unknown[];
+				slots?: unknown[];
+				seals?: unknown[];
 			}
 		| null;
 	if (!single) return { ok: false, error: 'no_result' };
@@ -62,7 +69,10 @@ function extract(result: R): RpcResult {
 			section_id: single.section_id,
 			field_id: single.field_id,
 			line_id: single.line_id,
-			count: single.count
+			count: single.count,
+			placeholders: single.placeholders,
+			slots: single.slots,
+			seals: single.seals
 		};
 	}
 	return { ok: false, error: single.error ?? 'unknown' };
