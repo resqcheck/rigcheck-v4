@@ -391,6 +391,7 @@
 											</details>
 										{/if}
 
+									{/if}
 								<!-- Add a line manually -->
 								{#if isAdmin}
 									<form method="POST" action="?/addLine" class="mt-2 flex flex-wrap items-center gap-2" data-testid="add-line-form-{sec.id}">
