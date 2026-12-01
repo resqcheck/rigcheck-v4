@@ -81,7 +81,8 @@ checks, no scheduling, no write-back.
       authenticated + jwt claim); RLS read as a plain member
 - [x] rpc.ts: check template wrappers + rpc.spec.ts tests
 - [x] actions/checks.ts wrappers + spec test
-- [ ] /checks page: member read gate, admin write gate; template
+- [x] /checks page: member read gate, admin write gate; template
+      list + create/rename/delete
       list + create/rename/delete
 - [ ] /checks editor: crew & shift fields, sections from
       sublocation dropdown with pre-filled suggested lines, all
@@ -106,3 +107,5 @@ checks, no scheduling, no write-back.
   state-machine constraints apply.
 - 2026-12-01: rpc.ts check wrappers added; 12 new rpc.spec.ts tests, all pass.
 - 2026-12-01: actions/checks.ts finalized (suggestSectionLines typed); 13 spec tests pass.
+
+- 2026-12-01: /checks page (+page.svelte) fixed and complete: member read gate, admin write gate, template list + create/rename/delete. Sections block now has a proper empty-state if/else; svelte-check 0 errors.
