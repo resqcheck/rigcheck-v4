@@ -73,13 +73,13 @@ checks, no scheduling, no write-back.
   only; edit forms on the same page. Home page gets a Checks link.
 
 ## Checklist
-- [ ] Progress file + commit
-- [ ] Migration: check_templates + check_template_sections +
+- [x] Progress file + commit
+- [x] Migration: check_templates + check_template_sections +
       check_template_fields + check_template_lines, RLS + grants,
       all RPCs with status objects; apply with ON_ERROR_STOP
-- [ ] Smoke-test every new RPC as app role (SET LOCAL ROLE
+- [x] Smoke-test every new RPC as app role (SET LOCAL ROLE
       authenticated + jwt claim); RLS read as a plain member
-- [ ] rpc.ts: check template wrappers + rpc.spec.ts tests
+- [x] rpc.ts: check template wrappers + rpc.spec.ts tests
 - [ ] actions/checks.ts wrappers + spec test
 - [ ] /checks page: member read gate, admin write gate; template
       list + create/rename/delete
@@ -104,3 +104,4 @@ checks, no scheduling, no write-back.
   CHECK constraint per type, rather than five child tables —
   simpler to read back; there is no running-check state yet, so no
   state-machine constraints apply.
+- 2026-12-01: rpc.ts check wrappers added; 12 new rpc.spec.ts tests, all pass.
