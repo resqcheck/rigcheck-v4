@@ -24,3 +24,4 @@
 - seal_status_view (security_invoker) derives current status from the latest event per location.
 - break_seal sets needs_restock=true; seal_location clears it. Resealing is just another seal event.
 - Seal/break/sealable toggle are admin-gated RPCs returning status objects (same pattern as slices 01-04).
+- 2026-12-01: set_location_parent writes a location_moves row for EVERY re-parent, not only sealable containers. Reason: the spec says every container move is logged; a plain-location re-parent changes the tree the same way, so it is logged with the same row shape (location, from parent, to parent, who, when, reason).

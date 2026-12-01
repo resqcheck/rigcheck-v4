@@ -29,9 +29,9 @@ exchange). No check builder, no purchase orders, nothing from later steps.
   time" rule.
 - needs_restock flag on locations: set true by break_seal, cleared by
   seal_location. It is not copied by clone_location.
-- set_location_parent writes one location_moves row only when the
-  location being moved is sealable (a container); moving a plain
-  location (building, bin) is not logged.
+- set_location_parent writes one location_moves row for EVERY re-parent,
+  sealable or not (spec: every container move is logged). A plain
+  location move (building, bin) is logged the same way.
 - Seals/breaks are admin-gated RPCs with status objects, matching the
   slice 01-04 pattern (DML revoked from anon/authenticated/service_role).
 

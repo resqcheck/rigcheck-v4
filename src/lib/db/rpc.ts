@@ -189,9 +189,10 @@ export const rpc = {
 		});
 		return extract(res as unknown as R);
 	},
-	// set_location_parent: re-parents a location. When the moved
-	// location is sealable, one location_moves row is written in the
-	// same transaction. p_reason defaults to 'moved container'.
+	// set_location_parent: re-parents a location. Every re-parent
+	// writes one location_moves row in the same transaction
+	// (sealable or not — spec: every container move is logged).
+	// p_reason defaults to 'moved container'.
 	async setLocationParent(
 		client: SupabaseClient,
 		args: {

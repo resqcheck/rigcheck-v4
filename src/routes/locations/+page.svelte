@@ -216,7 +216,7 @@
 							{/if}
 							{/each}
 						</select>
-						<input name="moveReason" placeholder="Reason for move (required if sealable)" autocomplete="off" class="w-48 rounded border border-zinc-300 px-2 py-1" data-testid="loc-move-reason-{node.id}" />
+						<input name="moveReason" placeholder="Reason for move" autocomplete="off" class="w-48 rounded border border-zinc-300 px-2 py-1" data-testid="loc-move-reason-{node.id}" />
 						<button type="submit" class="text-blue-600 hover:underline">Move</button>
 					</form>
 

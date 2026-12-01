@@ -78,7 +78,7 @@ test('admin can seal, break and re-seal a sealable location', async () => {
 	await browser.close();
 });
 
-test('moving a sealable container logs a move row; plain location moves are not logged', async () => {
+test('every re-parent logs a move row, sealable or plain', async () => {
 	const browser = await launchBrowser();
 	const fixture = makeFixture();
 	const context = await signupAgency(browser, fixture);
@@ -95,7 +95,7 @@ test('moving a sealable container logs a move row; plain location moves are not 
 	// Now create the sealable bag under Repo.
 	await addSealableTopLevel(page, 'RespBag', 'bag');
 
-	// Move RespBag to top level (from under its implicit parent) with a reason.
+	// Move RespBag to top level with a reason.
 	const card = nodeCard(page, 'RespBag');
 	const moveForm = card.locator('form[action*="move"]');
 	// Select "top level" (index 0).
@@ -105,10 +105,23 @@ test('moving a sealable container logs a move row; plain location moves are not 
 	await moveForm.locator('button[type="submit"]').click();
 	await page.waitForLoadState('networkidle');
 
-	// The move log appears on the RespBag card.
+	// The move log appears on the RespBag card (sealable container move).
 	const card2 = nodeCard(page, 'RespBag');
 	const moveLog = card2.locator('[data-testid^="loc-move-log"]');
 	await expect(moveLog.first()).toBeVisible();
+
+	// Move the plain Repo location too: every re-parent is logged,
+	// not just sealable containers.
+	const repoCard = nodeCard(page, 'Repo');
+	const repoMoveForm = repoCard.locator('form[action*="move"]');
+	await repoMoveForm.locator('select[name="newParentId"]').selectOption({ index: 0 });
+	await repoMoveForm.locator('input[name="moveReason"]').fill('plain move, also logged');
+	await repoMoveForm.locator('button[type="submit"]').click();
+	await page.waitForLoadState('networkidle');
+
+	const repoCard2 = nodeCard(page, 'Repo');
+	const repoMoveLog = repoCard2.locator('[data-testid^="loc-move-log"]');
+	await expect(repoMoveLog.first()).toBeVisible();
 
 	await browser.close();
 });
