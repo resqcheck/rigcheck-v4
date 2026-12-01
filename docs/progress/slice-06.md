@@ -95,9 +95,9 @@ checks, no scheduling, no write-back.
       member can view but not edit, RLS denial silent
 - [x] docs/decisions.md + docs/lessons.md appends; manual browser
       steps; stop for Tom's check
-- [ ] Commit gate: svelte-check 0 errors, full vitest, full
+- [x] Commit gate: svelte-check 0 errors, full vitest, full
       Playwright
-- [ ] Commit + push branch slice-06-check-builder
+- [x] Commit + push branch slice-06-check-builder
 
 ## Manual browser test steps
 1. Sign in as an admin (any existing admin org). Go to /home and
@@ -143,3 +143,4 @@ checks, no scheduling, no write-back.
 - 2026-12-01: /checks editor: sublocation dropdown now filtered to descendants of the template's target location (sublocationOptionsFor helper); pre-filled suggestions from placeholders/slots/sealable children already present in the page; svelte-check 0 errors.
 
 - 2026-12-01: Home page already had the Checks link at line 29 of +page.svelte; confirmed present. svelte-check 0 errors.
+- 2026-12-01: commit gate passed: svelte-check 0 errors (1 warning), vitest 100/100 passed, Playwright 29/29 passed; e2e spec tests/checks.e2e.ts (2 tests) included. Branch pushed, not merged.
