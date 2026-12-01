@@ -9,6 +9,10 @@ export type RpcResult = Result & {
 	stock_id?: string;
 	movement_id?: string;
 	seal_event_id?: string;
+	template_id?: string;
+	section_id?: string;
+	field_id?: string;
+	line_id?: string;
 	count?: number;
 };
 
@@ -36,6 +40,10 @@ function extract(result: R): RpcResult {
 				stock_id?: string;
 				movement_id?: string;
 				seal_event_id?: string;
+				template_id?: string;
+				section_id?: string;
+				field_id?: string;
+				line_id?: string;
 				count?: number;
 			}
 		| null;
@@ -50,6 +58,10 @@ function extract(result: R): RpcResult {
 			stock_id: single.stock_id,
 			movement_id: single.movement_id,
 			seal_event_id: single.seal_event_id,
+			template_id: single.template_id,
+			section_id: single.section_id,
+			field_id: single.field_id,
+			line_id: single.line_id,
 			count: single.count
 		};
 	}
